@@ -4,12 +4,150 @@
 
 #include "VulkanFramebuffer.h"
 
+#include "VulkanRHIUtils.h"
+#include "VulkanTexture.h"
+
 namespace DollsEngine
 {
+    bool VulkanFramebufferDescription::Initialize(
+        const RHIRenderPassBeginInfo& renderPassBeginInfo,
+        const VulkanRenderPassDescription& renderPassDescription)
+    {
+        Reset();
+
+        m_renderPassCompatibilityDescription.Initialize(renderPassDescription);
+
+        auto appendAttachment = [this](
+            const RHITexture* pTexture,
+            uint32_t baseMipLevel,
+            uint32_t baseArrayLayer,
+            uint32_t arrayLayerCount,
+            VkImageAspectFlags aspectMask) -> bool
+        {
+            if (pTexture == nullptr) {
+                return true;
+            }
+
+            const auto* pVulkanTexture = static_cast<const VulkanTexture*>(pTexture);
+            if (pVulkanTexture->GetImage() == VK_NULL_HANDLE || arrayLayerCount == 0) {
+                return false;
+            }
+
+            if (m_attachmentImages.empty()) {
+                m_width = pTexture->GetWidth();
+                m_height = pTexture->GetHeight();
+            }
+            else if (m_width != pTexture->GetWidth() || m_height != pTexture->GetHeight()) {
+                return false;
+            }
+
+            // 所有附件的层数必须一致
+            if (!m_attachmentViewDescriptions.empty() &&
+                m_attachmentViewDescriptions.front().arrayLayerCount != arrayLayerCount) {
+                return false;
+            }
+
+            VulkanTextureViewDescription viewDescription = {};
+            viewDescription.viewType = VK_IMAGE_VIEW_TYPE_2D;
+            viewDescription.format = ConvertToVkFormat(pTexture->GetPixelFormat());
+            viewDescription.components = {};
+            viewDescription.aspectMask = aspectMask;
+            viewDescription.baseMipLevel = baseMipLevel;
+            viewDescription.mipLevelCount = 1;
+            viewDescription.baseArrayLayer = baseArrayLayer;
+            viewDescription.arrayLayerCount = arrayLayerCount;
+
+            m_attachmentImages.push_back(pVulkanTexture->GetImage());
+            m_attachmentViewDescriptions.push_back(viewDescription);
+            return true;
+        };
+
+        // 附件顺序必须与 VulkanRenderPassDescription::Initialize 保持一致
+        for (const auto& colorAttachmentInfo : renderPassBeginInfo.colorAttachmentInfos)
+        {
+            if (!appendAttachment(
+                    colorAttachmentInfo.pTexture,
+                    colorAttachmentInfo.baseMipLevel,
+                    colorAttachmentInfo.baseArrayLayer,
+                    colorAttachmentInfo.arrayLayerCount,
+                    VK_IMAGE_ASPECT_COLOR_BIT)) {
+                return false;
+            }
+
+            if (colorAttachmentInfo.pTexture != nullptr &&
+                colorAttachmentInfo.pTexture->GetSampleCount() > 1 &&
+                colorAttachmentInfo.pResolveTexture != nullptr) {
+                if (!appendAttachment(
+                        colorAttachmentInfo.pResolveTexture,
+                        colorAttachmentInfo.baseMipLevel,
+                        colorAttachmentInfo.baseArrayLayer,
+                        colorAttachmentInfo.arrayLayerCount,
+                        VK_IMAGE_ASPECT_COLOR_BIT)) {
+                    return false;
+                }
+            }
+        }
+
+        const RHIRenderingDepthStencilAttachmentInfo& depthStencilAttachmentInfo = renderPassBeginInfo.depthStencilAttachmentInfo;
+        if (depthStencilAttachmentInfo.pTexture != nullptr) {
+            const VkImageAspectFlags aspectMask =
+                GetDepthStencilAspectMask(ConvertToVkFormat(depthStencilAttachmentInfo.pTexture->GetPixelFormat()));
+
+            if (!appendAttachment(
+                    depthStencilAttachmentInfo.pTexture,
+                    depthStencilAttachmentInfo.baseMipLevel,
+                    depthStencilAttachmentInfo.baseArrayLayer,
+                    depthStencilAttachmentInfo.arrayLayerCount,
+                    aspectMask)) {
+                return false;
+            }
+
+            if (depthStencilAttachmentInfo.pTexture->GetSampleCount() > 1 &&
+                depthStencilAttachmentInfo.pResolveTexture != nullptr) {
+                if (!appendAttachment(
+                        depthStencilAttachmentInfo.pResolveTexture,
+                        depthStencilAttachmentInfo.baseMipLevel,
+                        depthStencilAttachmentInfo.baseArrayLayer,
+                        depthStencilAttachmentInfo.arrayLayerCount,
+                        aspectMask)) {
+                    return false;
+                }
+            }
+        }
+
+        return IsValid();
+    }
+
+    void VulkanFramebufferDescription::Reset()
+    {
+        m_renderPassCompatibilityDescription = {};
+        m_attachmentImages.clear();
+        m_attachmentViewDescriptions.clear();
+        m_width = 0;
+        m_height = 0;
+    }
+
+    bool VulkanFramebufferDescription::IsValid() const
+    {
+        return !m_attachmentImages.empty() &&
+               m_attachmentImages.size() == m_attachmentViewDescriptions.size() &&
+               m_width > 0 &&
+               m_height > 0 &&
+               m_renderPassCompatibilityDescription.GetAttachmentCount() == m_attachmentImages.size();
+    }
+
+    bool VulkanFramebufferDescription::operator==(
+        const VulkanFramebufferDescription& other) const
+    {
+        return m_renderPassCompatibilityDescription == other.m_renderPassCompatibilityDescription &&
+               m_attachmentImages == other.m_attachmentImages &&
+               m_attachmentViewDescriptions == other.m_attachmentViewDescriptions &&
+               m_width == other.m_width &&
+               m_height == other.m_height;
+    }
+
     VulkanFramebuffer::VulkanFramebuffer(VulkanDevice& device) : m_device(device)
     {
 
     }
 }
-
-
