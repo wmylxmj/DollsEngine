@@ -22,6 +22,12 @@ namespace DollsEngine
         RHITexture* pTexture = nullptr;
         RHITexture* pResolveTexture = nullptr;
 
+        // 当前附件渲染的子资源范围
+        uint32_t baseMipLevel = 0;
+        uint32_t mipLevelCount = 1;      // Vulkan 下必须为 1
+        uint32_t baseArrayLayer = 0;
+        uint32_t arrayLayerCount = 1;
+
         RHIAttachmentLoadOp loadOp = RHIAttachmentLoadOp::DontCare;
         RHIAttachmentStoreOp storeOp = RHIAttachmentStoreOp::DontCare;
 
@@ -32,6 +38,12 @@ namespace DollsEngine
     struct RHIRenderingDepthStencilAttachmentInfo {
         RHITexture* pTexture = nullptr;
         RHITexture* pResolveTexture = nullptr;
+
+        // 当前附件渲染的子资源范围
+        uint32_t baseMipLevel = 0;
+        uint32_t mipLevelCount = 1;      // Vulkan 下必须为 1
+        uint32_t baseArrayLayer = 0;
+        uint32_t arrayLayerCount = 1;
 
         RHIAttachmentLoadOp depthLoadOp = RHIAttachmentLoadOp::DontCare;
         RHIAttachmentStoreOp depthStoreOp = RHIAttachmentStoreOp::DontCare;
