@@ -11,11 +11,11 @@ namespace DollsEngine
 {
     bool VulkanFramebufferDescription::Initialize(
         const RHIRenderPassBeginInfo& renderPassBeginInfo,
-        const VulkanRenderPassDescription& renderPassDescription)
+        const VulkanRenderPassCompatibilityDescription& renderPassCompatibilityDescription)
     {
         Reset();
 
-        m_renderPassCompatibilityDescription.Initialize(renderPassDescription);
+        m_renderPassCompatibilityDescription = renderPassCompatibilityDescription;
 
         auto appendAttachment = [this](
             const RHITexture* pTexture,
