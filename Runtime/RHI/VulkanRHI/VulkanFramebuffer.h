@@ -7,12 +7,6 @@ namespace DollsEngine
 {
     class VulkanDevice;
 
-    // 描述
-    class VulkanFramebufferDescription
-    {
-
-    };
-
     class VulkanFramebuffer {
     public:
         explicit VulkanFramebuffer(VulkanDevice& device);
