@@ -18,7 +18,7 @@ namespace DollsEngine
         m_renderPassCompatibilityDescription = renderPassCompatibilityDescription;
 
         auto appendAttachment = [this](
-            const RHITexture* pTexture,
+            RHITexture* pTexture,
             uint32_t baseMipLevel,
             uint32_t baseArrayLayer,
             uint32_t arrayLayerCount,
@@ -28,7 +28,7 @@ namespace DollsEngine
                 return true;
             }
 
-            const auto* pVulkanTexture = static_cast<const VulkanTexture*>(pTexture);
+            auto* pVulkanTexture = static_cast<VulkanTexture*>(pTexture);
             if (pVulkanTexture->GetImage() == VK_NULL_HANDLE || arrayLayerCount == 0) {
                 return false;
             }
@@ -57,7 +57,13 @@ namespace DollsEngine
             viewDescription.baseArrayLayer = baseArrayLayer;
             viewDescription.arrayLayerCount = arrayLayerCount;
 
+            VulkanTextureView* pView = pVulkanTexture->GetOrCreateTextureView(viewDescription);
+            if (pView == nullptr) {
+                return false;
+            }
+
             m_attachmentImages.push_back(pVulkanTexture->GetImage());
+            m_attachmentImageViews.push_back(pView->GetHandle());
             m_attachmentViewDescriptions.push_back(viewDescription);
             return true;
         };
@@ -125,11 +131,13 @@ namespace DollsEngine
         m_attachmentViewDescriptions.clear();
         m_width = 0;
         m_height = 0;
+        m_attachmentImageViews.clear();
     }
 
     bool VulkanFramebufferDescription::IsValid() const
     {
         return !m_attachmentImages.empty() &&
+               m_attachmentImages.size() == m_attachmentImageViews.size() &&
                m_attachmentImages.size() == m_attachmentViewDescriptions.size() &&
                m_width > 0 &&
                m_height > 0 &&
@@ -139,6 +147,7 @@ namespace DollsEngine
     bool VulkanFramebufferDescription::operator==(
         const VulkanFramebufferDescription& other) const
     {
+        // VkImageView 是派生数据，这里只比较来源数据。
         return m_renderPassCompatibilityDescription == other.m_renderPassCompatibilityDescription &&
                m_attachmentImages == other.m_attachmentImages &&
                m_attachmentViewDescriptions == other.m_attachmentViewDescriptions &&
