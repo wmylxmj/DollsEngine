@@ -7,6 +7,8 @@
 #include "VulkanRHIUtils.h"
 #include "VulkanTexture.h"
 
+#include <algorithm>
+
 namespace DollsEngine
 {
     bool VulkanFramebufferDescription::Initialize(
@@ -33,11 +35,15 @@ namespace DollsEngine
                 return false;
             }
 
+            // Framebuffer 尺寸取当前 mip 的尺寸，而不是纹理的 mip 0 尺寸
+            const uint32_t mipWidth = std::max(1u, pTexture->GetWidth() >> baseMipLevel);
+            const uint32_t mipHeight = std::max(1u, pTexture->GetHeight() >> baseMipLevel);
+
             if (m_attachmentImages.empty()) {
-                m_width = pTexture->GetWidth();
-                m_height = pTexture->GetHeight();
+                m_width = mipWidth;
+                m_height = mipHeight;
             }
-            else if (m_width != pTexture->GetWidth() || m_height != pTexture->GetHeight()) {
+            else if (m_width != mipWidth || m_height != mipHeight) {
                 return false;
             }
 
