@@ -55,7 +55,7 @@ namespace DollsEngine
             }
 
             VulkanTextureViewDescription viewDescription = {};
-            viewDescription.viewType = VK_IMAGE_VIEW_TYPE_2D;
+            viewDescription.viewType = arrayLayerCount > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D;
             viewDescription.format = ConvertToVkFormat(pTexture->GetPixelFormat());
             viewDescription.components = {};
             viewDescription.aspectMask = aspectMask;
@@ -64,14 +64,9 @@ namespace DollsEngine
             viewDescription.baseArrayLayer = baseArrayLayer;
             viewDescription.arrayLayerCount = arrayLayerCount;
 
-            VulkanTextureView* pView = pVulkanTexture->GetOrCreateTextureView(viewDescription);
-            if (pView == nullptr) {
-                return false;
-            }
-
             m_attachmentImages.push_back(pVulkanTexture->GetImage());
-            m_attachmentImageViews.push_back(pView->GetHandle());
             m_attachmentViewDescriptions.push_back(viewDescription);
+            m_attachmentTextures.push_back(pVulkanTexture);
             return true;
         };
 
@@ -138,14 +133,14 @@ namespace DollsEngine
         m_attachmentViewDescriptions.clear();
         m_width = 0;
         m_height = 0;
-        m_attachmentImageViews.clear();
+        m_attachmentTextures.clear();
     }
 
     bool VulkanFramebufferDescription::IsValid() const
     {
         return !m_attachmentImages.empty() &&
-               m_attachmentImages.size() == m_attachmentImageViews.size() &&
                m_attachmentImages.size() == m_attachmentViewDescriptions.size() &&
+               m_attachmentImages.size() == m_attachmentTextures.size() &&
                m_width > 0 &&
                m_height > 0 &&
                m_renderPassCompatibilityDescription.GetAttachmentCount() == m_attachmentImages.size();
@@ -154,7 +149,7 @@ namespace DollsEngine
     bool VulkanFramebufferDescription::operator==(
         const VulkanFramebufferDescription& other) const
     {
-        // VkImageView 是派生数据，这里只比较来源数据。
+        // VulkanTexture* 是借用句柄，这里只比较实际来源数据。
         return m_renderPassCompatibilityDescription == other.m_renderPassCompatibilityDescription &&
                m_attachmentImages == other.m_attachmentImages &&
                m_attachmentViewDescriptions == other.m_attachmentViewDescriptions &&
@@ -175,18 +170,36 @@ namespace DollsEngine
             return false;
         }
 
-        const std::vector<VkImageView>& attachmentImageViews = description.GetAttachmentImageViews();
+        const std::vector<VulkanTexture*>& attachmentTextures = description.GetAttachmentTextures();
+        const std::vector<VulkanTextureViewDescription>& attachmentViewDescriptions = description.GetAttachmentViewDescriptions();
 
         // 附件顺序必须与 RenderPass 附件顺序完全一致
-        if (attachmentImageViews.empty() ||
-            attachmentImageViews.size() != description.GetRenderPassCompatibilityDescription().GetAttachmentCount()) {
+        if (attachmentTextures.empty() ||
+            attachmentTextures.size() != attachmentViewDescriptions.size() ||
+            attachmentTextures.size() != description.GetRenderPassCompatibilityDescription().GetAttachmentCount()) {
             return false;
         }
 
-        for (VkImageView imageView : attachmentImageViews) {
-            if (imageView == VK_NULL_HANDLE) {
+        // 在帧缓冲创建时现取/现建 view，view 句柄由纹理的 view 缓存持有
+        std::vector<VkImageView> attachmentImageViews;
+        attachmentImageViews.reserve(attachmentTextures.size());
+
+        m_attachmentTextureViews.clear();
+        m_attachmentTextureViews.reserve(attachmentTextures.size());
+
+        for (size_t index = 0; index < attachmentTextures.size(); ++index) {
+            VulkanTexture* pTexture = attachmentTextures[index];
+            if (pTexture == nullptr) {
                 return false;
             }
+
+            VulkanTextureView* pView = pTexture->GetOrCreateTextureView(attachmentViewDescriptions[index]);
+            if (pView == nullptr || pView->GetHandle() == VK_NULL_HANDLE) {
+                return false;
+            }
+
+            attachmentImageViews.push_back(pView->GetHandle());
+            m_attachmentTextureViews.push_back(pView);
         }
 
         const uint32_t layers = description.GetLayers();
