@@ -4,6 +4,7 @@
 
 #include "VulkanFramebuffer.h"
 
+#include "VulkanDevice.h"
 #include "VulkanRHIUtils.h"
 #include "VulkanTexture.h"
 
