@@ -166,9 +166,7 @@ namespace DollsEngine
 
     }
 
-    bool VulkanFramebuffer::Create(
-        const VulkanFramebufferDescription& description,
-        VkRenderPass renderPass)
+    bool VulkanFramebuffer::Create(const VulkanFramebufferDescription &description, VkRenderPass renderPass)
     {
         if (m_framebuffer != VK_NULL_HANDLE ||
             renderPass == VK_NULL_HANDLE ||
