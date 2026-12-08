@@ -109,7 +109,7 @@ namespace DollsEngine
         uint32_t GetAttachmentCount() const { return static_cast<uint32_t>(m_attachmentFormats.size()); }
         uint32_t GetColorAttachmentCount() const { return static_cast<uint32_t>(m_colorAttachmentIndices.size()); }
 
-        bool HasColorResolveAttachments() const;
+        bool HasColorResolveAttachments() const { return m_hasColorResolveAttachments; }
         bool HasDepthStencilAttachment() const { return m_depthStencilAttachmentIndex != VK_ATTACHMENT_UNUSED; }
         bool HasDepthStencilResolveAttachment() const { return m_depthStencilResolveAttachmentIndex != VK_ATTACHMENT_UNUSED; }
 
@@ -128,6 +128,7 @@ namespace DollsEngine
 
         std::vector<uint32_t> m_colorAttachmentIndices;
         std::vector<uint32_t> m_colorResolveAttachmentIndices;
+        bool m_hasColorResolveAttachments = false;
 
         uint32_t m_depthStencilAttachmentIndex = VK_ATTACHMENT_UNUSED;
         uint32_t m_depthStencilResolveAttachmentIndex = VK_ATTACHMENT_UNUSED;

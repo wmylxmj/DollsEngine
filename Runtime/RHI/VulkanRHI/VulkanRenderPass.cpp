@@ -163,17 +163,8 @@ namespace DollsEngine
         m_depthStencilResolveAttachmentIndex = description.HasDepthStencilResolveAttachment()
             ? description.GetDepthStencilResolveAttachmentReference().attachment
             : VK_ATTACHMENT_UNUSED;
-    }
 
-    bool VulkanRenderPassCompatibilityDescription::HasColorResolveAttachments() const
-    {
-        for (uint32_t attachment : m_colorResolveAttachmentIndices) {
-            if (attachment != VK_ATTACHMENT_UNUSED) {
-                return true;
-            }
-        }
-
-        return false;
+        m_hasColorResolveAttachments = description.HasColorResolveAttachments();
     }
 
     bool VulkanRenderPassCompatibilityDescription::operator==(
