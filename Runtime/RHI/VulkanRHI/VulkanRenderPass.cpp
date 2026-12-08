@@ -6,6 +6,38 @@
 
 namespace DollsEngine
 {
+    namespace
+    {
+        bool AreAttachmentDescriptionsEqual(const VkAttachmentDescription& lhs, const VkAttachmentDescription& rhs)
+        {
+            return lhs.flags == rhs.flags &&
+                   lhs.format == rhs.format &&
+                   lhs.samples == rhs.samples &&
+                   lhs.loadOp == rhs.loadOp &&
+                   lhs.storeOp == rhs.storeOp &&
+                   lhs.stencilLoadOp == rhs.stencilLoadOp &&
+                   lhs.stencilStoreOp == rhs.stencilStoreOp &&
+                   lhs.initialLayout == rhs.initialLayout &&
+                   lhs.finalLayout == rhs.finalLayout;
+        }
+
+        bool AreAttachmentReferencesEqual(const std::vector<VkAttachmentReference>& lhs,
+                                          const std::vector<VkAttachmentReference>& rhs)
+        {
+            if (lhs.size() != rhs.size()) return false;
+            for (size_t index = 0; index < lhs.size(); ++index) {
+                if (lhs[index].attachment != rhs[index].attachment) return false;
+                if (lhs[index].layout != rhs[index].layout) return false;
+            }
+            return true;
+        }
+
+        bool AreAttachmentReferencesEqual(const VkAttachmentReference& lhs, const VkAttachmentReference& rhs)
+        {
+            return lhs.attachment == rhs.attachment && lhs.layout == rhs.layout;
+        }
+    }
+
     void VulkanRenderPassDescription::Initialize(const RHIRenderPassBeginInfo &renderPassBeginInfo)
     {
         m_attachmentDescriptions.clear();
@@ -85,6 +117,22 @@ namespace DollsEngine
                 m_depthStencilResolveAttachmentReference.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
             }
         }
+    }
+
+    bool VulkanRenderPassDescription::operator==(const VulkanRenderPassDescription& other) const
+    {
+        if (m_attachmentDescriptions.size() != other.m_attachmentDescriptions.size()) return false;
+        for (size_t index = 0; index < m_attachmentDescriptions.size(); ++index) {
+            if (!AreAttachmentDescriptionsEqual(m_attachmentDescriptions[index], other.m_attachmentDescriptions[index])) return false;
+        }
+
+        if (!AreAttachmentReferencesEqual(m_colorAttachmentReferences, other.m_colorAttachmentReferences)) return false;
+        if (!AreAttachmentReferencesEqual(m_colorResolveAttachmentReferences, other.m_colorResolveAttachmentReferences)) return false;
+        if (!AreAttachmentReferencesEqual(m_depthStencilAttachmentReference, other.m_depthStencilAttachmentReference)) return false;
+        if (!AreAttachmentReferencesEqual(m_depthStencilResolveAttachmentReference, other.m_depthStencilResolveAttachmentReference)) return false;
+        if (m_hasColorResolveAttachments != other.m_hasColorResolveAttachments) return false;
+
+        return true;
     }
 
     void VulkanRenderPassCompatibilityDescription::Initialize(const VulkanRenderPassDescription& description)

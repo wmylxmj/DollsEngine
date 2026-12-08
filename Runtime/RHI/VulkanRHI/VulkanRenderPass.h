@@ -28,6 +28,9 @@ namespace DollsEngine
         bool HasDepthStencilAttachment() const { return m_depthStencilAttachmentReference.attachment != VK_ATTACHMENT_UNUSED; }
         bool HasDepthStencilResolveAttachment() const { return m_depthStencilResolveAttachmentReference.attachment != VK_ATTACHMENT_UNUSED; }
 
+        bool operator==(const VulkanRenderPassDescription& other) const;
+        bool operator!=(const VulkanRenderPassDescription& other) const { return !(*this == other); }
+
     private:
         std::vector<VkAttachmentDescription> m_attachmentDescriptions;
 
@@ -37,6 +40,48 @@ namespace DollsEngine
         VkAttachmentReference m_depthStencilResolveAttachmentReference = { VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_UNDEFINED };
 
         bool m_hasColorResolveAttachments = false;
+    };
+
+    template<>
+    struct Hash<VulkanRenderPassDescription>
+    {
+        size_t operator()(const VulkanRenderPassDescription& description) const
+        {
+            size_t seed = 0;
+
+            for (const VkAttachmentDescription& attachment : description.GetAttachmentDescriptions()) {
+                HashCombine(seed, attachment.flags);
+                HashCombine(seed, attachment.format);
+                HashCombine(seed, attachment.samples);
+                HashCombine(seed, attachment.loadOp);
+                HashCombine(seed, attachment.storeOp);
+                HashCombine(seed, attachment.stencilLoadOp);
+                HashCombine(seed, attachment.stencilStoreOp);
+                HashCombine(seed, attachment.initialLayout);
+                HashCombine(seed, attachment.finalLayout);
+            }
+
+            for (const VkAttachmentReference& reference : description.GetColorAttachmentReferences()) {
+                HashCombine(seed, reference.attachment);
+                HashCombine(seed, reference.layout);
+            }
+            for (const VkAttachmentReference& reference : description.GetColorResolveAttachmentReferences()) {
+                HashCombine(seed, reference.attachment);
+                HashCombine(seed, reference.layout);
+            }
+
+            const VkAttachmentReference& depthStencilReference = description.GetDepthStencilAttachmentReference();
+            HashCombine(seed, depthStencilReference.attachment);
+            HashCombine(seed, depthStencilReference.layout);
+
+            const VkAttachmentReference& depthStencilResolveReference = description.GetDepthStencilResolveAttachmentReference();
+            HashCombine(seed, depthStencilResolveReference.attachment);
+            HashCombine(seed, depthStencilResolveReference.layout);
+
+            HashCombine(seed, description.HasColorResolveAttachments());
+
+            return seed;
+        }
     };
 
     /**
