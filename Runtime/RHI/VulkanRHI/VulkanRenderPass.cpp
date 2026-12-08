@@ -6,38 +6,6 @@
 
 namespace DollsEngine
 {
-    namespace
-    {
-        bool AreAttachmentDescriptionsEqual(const VkAttachmentDescription& lhs, const VkAttachmentDescription& rhs)
-        {
-            return lhs.flags == rhs.flags &&
-                   lhs.format == rhs.format &&
-                   lhs.samples == rhs.samples &&
-                   lhs.loadOp == rhs.loadOp &&
-                   lhs.storeOp == rhs.storeOp &&
-                   lhs.stencilLoadOp == rhs.stencilLoadOp &&
-                   lhs.stencilStoreOp == rhs.stencilStoreOp &&
-                   lhs.initialLayout == rhs.initialLayout &&
-                   lhs.finalLayout == rhs.finalLayout;
-        }
-
-        bool AreAttachmentReferencesEqual(const std::vector<VkAttachmentReference>& lhs,
-                                          const std::vector<VkAttachmentReference>& rhs)
-        {
-            if (lhs.size() != rhs.size()) return false;
-            for (size_t index = 0; index < lhs.size(); ++index) {
-                if (lhs[index].attachment != rhs[index].attachment) return false;
-                if (lhs[index].layout != rhs[index].layout) return false;
-            }
-            return true;
-        }
-
-        bool AreAttachmentReferencesEqual(const VkAttachmentReference& lhs, const VkAttachmentReference& rhs)
-        {
-            return lhs.attachment == rhs.attachment && lhs.layout == rhs.layout;
-        }
-    }
-
     void VulkanRenderPassDescription::Initialize(const RHIRenderPassBeginInfo &renderPassBeginInfo)
     {
         m_attachmentDescriptions.clear();
@@ -123,13 +91,40 @@ namespace DollsEngine
     {
         if (m_attachmentDescriptions.size() != other.m_attachmentDescriptions.size()) return false;
         for (size_t index = 0; index < m_attachmentDescriptions.size(); ++index) {
-            if (!AreAttachmentDescriptionsEqual(m_attachmentDescriptions[index], other.m_attachmentDescriptions[index])) return false;
+            const VkAttachmentDescription& lhs = m_attachmentDescriptions[index];
+            const VkAttachmentDescription& rhs = other.m_attachmentDescriptions[index];
+            if (lhs.flags != rhs.flags) return false;
+            if (lhs.format != rhs.format) return false;
+            if (lhs.samples != rhs.samples) return false;
+            if (lhs.loadOp != rhs.loadOp) return false;
+            if (lhs.storeOp != rhs.storeOp) return false;
+            if (lhs.stencilLoadOp != rhs.stencilLoadOp) return false;
+            if (lhs.stencilStoreOp != rhs.stencilStoreOp) return false;
+            if (lhs.initialLayout != rhs.initialLayout) return false;
+            if (lhs.finalLayout != rhs.finalLayout) return false;
         }
 
-        if (!AreAttachmentReferencesEqual(m_colorAttachmentReferences, other.m_colorAttachmentReferences)) return false;
-        if (!AreAttachmentReferencesEqual(m_colorResolveAttachmentReferences, other.m_colorResolveAttachmentReferences)) return false;
-        if (!AreAttachmentReferencesEqual(m_depthStencilAttachmentReference, other.m_depthStencilAttachmentReference)) return false;
-        if (!AreAttachmentReferencesEqual(m_depthStencilResolveAttachmentReference, other.m_depthStencilResolveAttachmentReference)) return false;
+        const auto referenceListEqual = [](const std::vector<VkAttachmentReference>& lhs,
+                                           const std::vector<VkAttachmentReference>& rhs) -> bool
+        {
+            if (lhs.size() != rhs.size()) return false;
+            for (size_t index = 0; index < lhs.size(); ++index) {
+                if (lhs[index].attachment != rhs[index].attachment) return false;
+                if (lhs[index].layout != rhs[index].layout) return false;
+            }
+            return true;
+        };
+
+        if (!referenceListEqual(m_colorAttachmentReferences, other.m_colorAttachmentReferences)) return false;
+        if (!referenceListEqual(m_colorResolveAttachmentReferences, other.m_colorResolveAttachmentReferences)) return false;
+
+        const auto referenceEqual = [](const VkAttachmentReference& lhs, const VkAttachmentReference& rhs) -> bool
+        {
+            return lhs.attachment == rhs.attachment && lhs.layout == rhs.layout;
+        };
+
+        if (!referenceEqual(m_depthStencilAttachmentReference, other.m_depthStencilAttachmentReference)) return false;
+        if (!referenceEqual(m_depthStencilResolveAttachmentReference, other.m_depthStencilResolveAttachmentReference)) return false;
         if (m_hasColorResolveAttachments != other.m_hasColorResolveAttachments) return false;
 
         return true;
