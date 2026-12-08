@@ -80,6 +80,13 @@ namespace DollsEngine
     public:
         explicit VulkanFramebuffer(VulkanDevice& device);
 
+        VulkanFramebuffer(const VulkanFramebuffer&) = delete;
+        VulkanFramebuffer& operator=(const VulkanFramebuffer&) = delete;
+        VulkanFramebuffer(VulkanFramebuffer&&) = delete;
+        VulkanFramebuffer& operator=(VulkanFramebuffer&&) = delete;
+
+        bool Create(const VulkanFramebufferDescription& description, VkRenderPass renderPass);
+
         VkFramebuffer GetHandle() const { return m_framebuffer; }
 
     private:

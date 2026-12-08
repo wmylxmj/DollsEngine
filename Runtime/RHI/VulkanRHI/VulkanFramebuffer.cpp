@@ -165,4 +165,50 @@ namespace DollsEngine
     {
 
     }
+
+    bool VulkanFramebuffer::Create(
+        const VulkanFramebufferDescription& description,
+        VkRenderPass renderPass)
+    {
+        if (m_framebuffer != VK_NULL_HANDLE ||
+            renderPass == VK_NULL_HANDLE ||
+            !description.IsValid()) {
+            return false;
+        }
+
+        const std::vector<VkImageView>& attachmentImageViews = description.GetAttachmentImageViews();
+
+        // 附件顺序必须与 RenderPass 附件顺序完全一致
+        if (attachmentImageViews.empty() ||
+            attachmentImageViews.size() != description.GetRenderPassCompatibilityDescription().GetAttachmentCount()) {
+            return false;
+        }
+
+        for (VkImageView imageView : attachmentImageViews) {
+            if (imageView == VK_NULL_HANDLE) {
+                return false;
+            }
+        }
+
+        const uint32_t layers = description.GetLayers();
+        if (layers == 0 || layers == VK_REMAINING_ARRAY_LAYERS) {
+            return false;
+        }
+
+        VkFramebufferCreateInfo framebufferCreateInfo = {};
+        framebufferCreateInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+        framebufferCreateInfo.renderPass = renderPass;
+        framebufferCreateInfo.attachmentCount = static_cast<uint32_t>(attachmentImageViews.size());
+        framebufferCreateInfo.pAttachments = attachmentImageViews.data();
+        framebufferCreateInfo.width = description.GetWidth();
+        framebufferCreateInfo.height = description.GetHeight();
+        framebufferCreateInfo.layers = layers;
+
+        if (vkCreateFramebuffer(m_device.GetHandle(), &framebufferCreateInfo, nullptr, &m_framebuffer) != VK_SUCCESS) {
+            m_framebuffer = VK_NULL_HANDLE;
+            return false;
+        }
+
+        return true;
+    }
 }
