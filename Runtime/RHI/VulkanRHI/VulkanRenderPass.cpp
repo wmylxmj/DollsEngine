@@ -230,13 +230,13 @@ namespace DollsEngine
     {
         {
             std::shared_lock lock(m_mutex);
-            if (auto it = m_renderPasses.find(description); it != m_renderPasses.end()) {
+            if (auto it = m_renderPassCaches.find(description); it != m_renderPassCaches.end()) {
                 return it->second.get();
             }
         }
 
         std::unique_lock lock(m_mutex);
-        if (auto it = m_renderPasses.find(description); it != m_renderPasses.end()) {
+        if (auto it = m_renderPassCaches.find(description); it != m_renderPassCaches.end()) {
             return it->second.get();
         }
 
@@ -245,6 +245,6 @@ namespace DollsEngine
             return nullptr;
         }
 
-        return m_renderPasses.emplace(description, std::move(renderPass)).first->second.get();
+        return m_renderPassCaches.emplace(description, std::move(renderPass)).first->second.get();
     }
 }
