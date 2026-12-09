@@ -25,7 +25,8 @@ namespace DollsEngine
             uint32_t baseMipLevel,
             uint32_t baseArrayLayer,
             uint32_t arrayLayerCount,
-            VkImageAspectFlags aspectMask) -> bool
+            VkImageAspectFlags aspectMask
+            ) -> bool
         {
             if (pTexture == nullptr) {
                 return true;
@@ -78,7 +79,8 @@ namespace DollsEngine
                     colorAttachmentInfo.baseMipLevel,
                     colorAttachmentInfo.baseArrayLayer,
                     colorAttachmentInfo.arrayLayerCount,
-                    VK_IMAGE_ASPECT_COLOR_BIT)) {
+                    VK_IMAGE_ASPECT_COLOR_BIT
+                    )) {
                 return false;
             }
 
@@ -90,7 +92,8 @@ namespace DollsEngine
                         colorAttachmentInfo.baseMipLevel,
                         colorAttachmentInfo.baseArrayLayer,
                         colorAttachmentInfo.arrayLayerCount,
-                        VK_IMAGE_ASPECT_COLOR_BIT)) {
+                        VK_IMAGE_ASPECT_COLOR_BIT
+                        )) {
                     return false;
                 }
             }
@@ -106,7 +109,8 @@ namespace DollsEngine
                     depthStencilAttachmentInfo.baseMipLevel,
                     depthStencilAttachmentInfo.baseArrayLayer,
                     depthStencilAttachmentInfo.arrayLayerCount,
-                    aspectMask)) {
+                    aspectMask
+                    )) {
                 return false;
             }
 
@@ -117,7 +121,8 @@ namespace DollsEngine
                         depthStencilAttachmentInfo.baseMipLevel,
                         depthStencilAttachmentInfo.baseArrayLayer,
                         depthStencilAttachmentInfo.arrayLayerCount,
-                        aspectMask)) {
+                        aspectMask
+                        )) {
                     return false;
                 }
             }
