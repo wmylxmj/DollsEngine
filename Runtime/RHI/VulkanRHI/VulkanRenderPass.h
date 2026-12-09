@@ -4,6 +4,9 @@
 #include "../RHIRenderPass.h"
 #include "../../Core/Hash/Hash.h"
 
+#include <memory>
+#include <shared_mutex>
+#include <unordered_map>
 #include <vector>
 
 namespace DollsEngine
@@ -177,5 +180,34 @@ namespace DollsEngine
     private:
         VulkanDevice& m_device;
         VkRenderPass m_renderPass = VK_NULL_HANDLE;
+    };
+
+    /**
+     * VkRenderPass 缓存
+     *
+     * 以完整的 VulkanRenderPassDescription 为 key：description 已经包含
+     * loadOp/storeOp/initialLayout/finalLayout 等所有影响 VkRenderPass 的状态，
+     * 与其自带 Hash<> / operator== 配套使用即可。
+     */
+    class VulkanRenderPassCache
+    {
+    public:
+        explicit VulkanRenderPassCache(VulkanDevice& device);
+
+        VulkanRenderPassCache(const VulkanRenderPassCache&) = delete;
+        VulkanRenderPassCache& operator=(const VulkanRenderPassCache&) = delete;
+        VulkanRenderPassCache(VulkanRenderPassCache&&) = delete;
+        VulkanRenderPassCache& operator=(VulkanRenderPassCache&&) = delete;
+
+        /**
+         * 命中则返回缓存项，否则创建后插入。
+         * 创建失败返回 nullptr，不插入失败项。
+         */
+        VulkanRenderPass* GetOrCreateRenderPass(const VulkanRenderPassDescription& description);
+
+    private:
+        VulkanDevice& m_device;
+        std::shared_mutex m_mutex;
+        std::unordered_map<VulkanRenderPassDescription, std::unique_ptr<VulkanRenderPass>, Hash<VulkanRenderPassDescription>> m_renderPasses;
     };
 }

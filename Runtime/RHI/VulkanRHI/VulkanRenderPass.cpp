@@ -220,4 +220,31 @@ namespace DollsEngine
 
         return true;
     }
+
+    VulkanRenderPassCache::VulkanRenderPassCache(VulkanDevice& device)
+        : m_device(device)
+    {
+    }
+
+    VulkanRenderPass* VulkanRenderPassCache::GetOrCreateRenderPass(const VulkanRenderPassDescription& description)
+    {
+        {
+            std::shared_lock lock(m_mutex);
+            if (auto it = m_renderPasses.find(description); it != m_renderPasses.end()) {
+                return it->second.get();
+            }
+        }
+
+        std::unique_lock lock(m_mutex);
+        if (auto it = m_renderPasses.find(description); it != m_renderPasses.end()) {
+            return it->second.get();
+        }
+
+        auto renderPass = std::make_unique<VulkanRenderPass>(m_device);
+        if (!renderPass->Create(description)) {
+            return nullptr;
+        }
+
+        return m_renderPasses.emplace(description, std::move(renderPass)).first->second.get();
+    }
 }
