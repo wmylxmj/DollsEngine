@@ -146,8 +146,7 @@ namespace DollsEngine
                m_renderPassCompatibilityDescription.GetAttachmentCount() == m_attachmentImages.size();
     }
 
-    bool VulkanFramebufferDescription::operator==(
-        const VulkanFramebufferDescription& other) const
+    bool VulkanFramebufferDescription::operator==(const VulkanFramebufferDescription& other) const
     {
         // VulkanTexture* 是借用句柄，这里只比较实际来源数据。
         return m_renderPassCompatibilityDescription == other.m_renderPassCompatibilityDescription &&
