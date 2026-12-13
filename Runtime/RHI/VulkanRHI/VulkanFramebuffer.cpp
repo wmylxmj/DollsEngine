@@ -112,8 +112,7 @@ namespace DollsEngine
                 depthStencilAttachmentInfo;
         if (depthStencilAttachmentInfo.pTexture != nullptr)
         {
-            const VkImageAspectFlags aspectMask =
-                    GetDepthStencilAspectMask(ConvertToVkFormat(depthStencilAttachmentInfo.pTexture->GetPixelFormat()));
+            const VkImageAspectFlags aspectMask = GetDepthStencilAspectMask(ConvertToVkFormat(depthStencilAttachmentInfo.pTexture->GetPixelFormat()));
 
             if (!appendAttachment(
                 depthStencilAttachmentInfo.pTexture,
