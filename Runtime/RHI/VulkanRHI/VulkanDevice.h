@@ -4,6 +4,8 @@
 #include "VulkanPhysicalDevice.h"
 #include "VulkanQueue.h"
 #include "VulkanCommandPool.h"
+#include "VulkanRenderPass.h"
+#include "VulkanFramebuffer.h"
 
 #include <vector>
 #include <utility>
@@ -28,6 +30,9 @@ namespace DollsEngine
 		VulkanCommandPool* AcquireCommandPool(uint32_t queueFamilyIndex);
 		void ReleaseCommandPool(VulkanCommandPool* pCommandPool);
 
+		VulkanRenderPassCache& GetRenderPassCache() { return m_renderPassCache; }
+		VulkanFramebufferCache& GetFramebufferCache() { return m_framebufferCache; }
+
 	private:
 		void FlagExtensionsSupported(const char* layerName = nullptr);
 
@@ -44,5 +49,8 @@ namespace DollsEngine
 		std::mutex m_commandPoolMutex;
 		std::unordered_map<uint32_t, std::vector<std::unique_ptr<VulkanCommandPool>>> m_commandPools;
 		std::unordered_map<uint32_t, std::queue<VulkanCommandPool*>> m_availableCommandPools;
+
+		VulkanRenderPassCache m_renderPassCache;
+		VulkanFramebufferCache m_framebufferCache;
 	};
 }
