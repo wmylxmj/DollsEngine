@@ -7,6 +7,9 @@
 #include "../../Core/Hash/Hash.h"
 
 #include <cstdint>
+#include <memory>
+#include <shared_mutex>
+#include <unordered_map>
 #include <vector>
 
 namespace DollsEngine
@@ -99,5 +102,35 @@ namespace DollsEngine
         // view 由 VulkanTexture 的 view 缓存持有，本类不负责销毁；
         // 必须保证 Framebuffer 先于对应纹理销毁。
         std::vector<VulkanTextureView*> m_attachmentTextureViews;
+    };
+
+    /**
+     * VkFramebuffer 缓存
+     *
+     * key 使用 VulkanFramebufferDescription：它已经包含渲染通道兼容性、
+     * 附件图像、视图描述和尺寸，足以唯一标识一个 VkFramebuffer。
+     * 与 VulkanRenderPassCache 一样采用双重检查锁，允许多线程并发查找。
+     */
+    class VulkanFramebufferCache
+    {
+    public:
+        explicit VulkanFramebufferCache(VulkanDevice& device);
+
+        VulkanFramebufferCache(const VulkanFramebufferCache&) = delete;
+        VulkanFramebufferCache& operator=(const VulkanFramebufferCache&) = delete;
+        VulkanFramebufferCache(VulkanFramebufferCache&&) = delete;
+        VulkanFramebufferCache& operator=(VulkanFramebufferCache&&) = delete;
+
+        /**
+         * 命中则返回缓存项，否则创建后插入。
+         * 创建失败返回 nullptr，不插入失败项。
+         * renderPass 必须与 description 中的兼容性描述一致。
+         */
+        VulkanFramebuffer* GetOrCreateFramebuffer(const VulkanFramebufferDescription& description, VkRenderPass renderPass);
+
+    private:
+        VulkanDevice& m_device;
+        std::shared_mutex m_cacheMutex;
+        std::unordered_map<VulkanFramebufferDescription, std::unique_ptr<VulkanFramebuffer>, Hash<VulkanFramebufferDescription>> m_framebufferCaches;
     };
 }

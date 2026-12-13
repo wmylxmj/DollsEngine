@@ -9,6 +9,7 @@
 #include "VulkanTexture.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace DollsEngine
 {
@@ -248,5 +249,32 @@ namespace DollsEngine
         }
 
         return true;
+    }
+
+    VulkanFramebufferCache::VulkanFramebufferCache(VulkanDevice& device)
+        : m_device(device)
+    {
+    }
+
+    VulkanFramebuffer* VulkanFramebufferCache::GetOrCreateFramebuffer(const VulkanFramebufferDescription& description, VkRenderPass renderPass)
+    {
+        {
+            std::shared_lock lock(m_cacheMutex);
+            if (auto it = m_framebufferCaches.find(description); it != m_framebufferCaches.end()) {
+                return it->second.get();
+            }
+        }
+
+        std::unique_lock lock(m_cacheMutex);
+        if (auto it = m_framebufferCaches.find(description); it != m_framebufferCaches.end()) {
+            return it->second.get();
+        }
+
+        auto framebuffer = std::make_unique<VulkanFramebuffer>(m_device);
+        if (!framebuffer->Create(description, renderPass)) {
+            return nullptr;
+        }
+
+        return m_framebufferCaches.emplace(description, std::move(framebuffer)).first->second.get();
     }
 }
