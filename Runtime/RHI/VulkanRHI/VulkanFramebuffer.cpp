@@ -108,8 +108,7 @@ namespace DollsEngine
             }
         }
 
-        const RHIRenderingDepthStencilAttachmentInfo& depthStencilAttachmentInfo = renderPassBeginInfo.
-                depthStencilAttachmentInfo;
+        const RHIRenderingDepthStencilAttachmentInfo& depthStencilAttachmentInfo = renderPassBeginInfo.depthStencilAttachmentInfo;
         if (depthStencilAttachmentInfo.pTexture != nullptr)
         {
             const VkImageAspectFlags aspectMask = GetDepthStencilAspectMask(ConvertToVkFormat(depthStencilAttachmentInfo.pTexture->GetPixelFormat()));
