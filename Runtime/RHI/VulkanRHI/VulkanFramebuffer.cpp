@@ -13,9 +13,7 @@
 
 namespace DollsEngine
 {
-    bool VulkanFramebufferDescription::Initialize(
-        const RHIRenderPassBeginInfo& renderPassBeginInfo,
-        const VulkanRenderPassCompatibilityDescription& renderPassCompatibilityDescription)
+    bool VulkanFramebufferDescription::Initialize(const RHIRenderPassBeginInfo& renderPassBeginInfo, const VulkanRenderPassCompatibilityDescription& renderPassCompatibilityDescription)
     {
         Reset();
 
