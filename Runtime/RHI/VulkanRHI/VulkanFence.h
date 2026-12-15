@@ -1,16 +1,8 @@
-//
-// Created by 13973 on 26-11-19.
-//
+#pragma once
 
-#ifndef VULKANFENCE_H
-#define VULKANFENCE_H
+namespace DollsEngine
+{
+    class VulkanFence {
 
-
-
-class VulkanFence {
-
-};
-
-
-
-#endif //VULKANFENCE_H
+    };
+}
