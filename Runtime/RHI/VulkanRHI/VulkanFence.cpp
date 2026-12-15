@@ -8,6 +8,12 @@
 
 namespace DollsEngine
 {
+    VulkanFence::VulkanFence(VulkanDevice& device) :
+        m_device(device)
+    {
+
+    }
+
     bool VulkanFence::Create(bool createSignaled)
     {
         if (m_fence != VK_NULL_HANDLE) {

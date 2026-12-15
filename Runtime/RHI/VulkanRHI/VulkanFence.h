@@ -8,7 +8,7 @@ namespace DollsEngine
 
     class VulkanFence {
     public:
-        explicit VulkanFence(VulkanDevice& device) : m_device(device) {}
+        explicit VulkanFence(VulkanDevice& device);
 
         VulkanFence(const VulkanFence&) = delete;
         VulkanFence& operator=(const VulkanFence&) = delete;
