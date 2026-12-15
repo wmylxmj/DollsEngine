@@ -176,8 +176,7 @@ namespace DollsEngine
         }
 
         const std::vector<VulkanTexture*>& attachmentTextures = description.GetAttachmentTextures();
-        const std::vector<VulkanTextureViewDescription>& attachmentViewDescriptions = description.
-                GetAttachmentViewDescriptions();
+        const std::vector<VulkanTextureViewDescription>& attachmentViewDescriptions = description.GetAttachmentViewDescriptions();
 
         // 附件顺序必须与 RenderPass 附件顺序完全一致
         if (attachmentTextures.empty() ||
