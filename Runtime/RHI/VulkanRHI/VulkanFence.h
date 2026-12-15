@@ -54,10 +54,10 @@ namespace DollsEngine
         bool WaitForAnyFence(std::span<VulkanFence*> fences, uint64_t timeout = UINT64_MAX);
         bool ResetFence(VulkanFence* pFence);
 
-        // 调用方需保证围栏空闲（已 signal 或未提交），会先 reset 再回收。
+        // Caller must ensure the fence is idle (signaled or not submitted); reset before recycling.
         void ReleaseFence(VulkanFence*& pFence);
 
-        // 等待成功后才 reset 并回收；超时/出错时保留调用方指针。
+        // On success, reset and recycle; keeps the caller's pointer on timeout or error.
         bool WaitAndReleaseFence(VulkanFence*& pFence, uint64_t timeout = UINT64_MAX);
 
     private:
@@ -67,7 +67,7 @@ namespace DollsEngine
 
         std::mutex m_mutex;
 
-        // 暂时不做销毁：fencePool 持有所有创建过的围栏，生命周期后续和 Deinit 一起处理。
+        // Destruction deferred: fencePool owns all created fences; lifecycle to be handled with Deinit later.
         std::vector<std::unique_ptr<VulkanFence>> m_fencePool;
         std::queue<VulkanFence*> m_freeFences;
     };

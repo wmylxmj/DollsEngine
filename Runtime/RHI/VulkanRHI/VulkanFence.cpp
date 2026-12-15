@@ -166,7 +166,7 @@ namespace DollsEngine
             return false;
         }
 
-        // 刷新各围栏的逻辑状态（至少有一个已 signal）
+        // Refresh the logical state of each fence (at least one has signaled)
         for (VulkanFence* pFence : fenceList) {
             pFence->IsSignaled();
         }
