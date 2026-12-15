@@ -172,6 +172,11 @@ namespace DollsEngine
     public:
         VulkanRenderPass(VulkanDevice& device);
 
+        VulkanRenderPass(const VulkanRenderPass&) = delete;
+        VulkanRenderPass& operator=(const VulkanRenderPass&) = delete;
+        VulkanRenderPass(VulkanRenderPass&&) = delete;
+        VulkanRenderPass& operator=(VulkanRenderPass&&) = delete;
+
         bool Create(const VulkanRenderPassDescription& description);
         VkRenderPass GetHandle() const { return m_renderPass; }
 
