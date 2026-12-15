@@ -9,6 +9,7 @@ namespace DollsEngine
         m_graphicsQueue(*this),
         m_computeQueue(*this),
         m_commandPoolManager(*this),
+        m_fenceManager(*this),
         m_renderPassCache(*this),
         m_framebufferCache(*this) {}
 

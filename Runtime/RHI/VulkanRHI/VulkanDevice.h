@@ -4,6 +4,7 @@
 #include "VulkanPhysicalDevice.h"
 #include "VulkanQueue.h"
 #include "VulkanCommandPool.h"
+#include "VulkanFence.h"
 #include "VulkanRenderPass.h"
 #include "VulkanFramebuffer.h"
 
@@ -26,6 +27,8 @@ namespace DollsEngine
 
 		VulkanCommandPoolManager& GetCommandPoolManager() { return m_commandPoolManager; }
 
+		VulkanFenceManager& GetFenceManager() { return m_fenceManager; }
+
 		VulkanRenderPassCache& GetRenderPassCache() { return m_renderPassCache; }
 		VulkanFramebufferCache& GetFramebufferCache() { return m_framebufferCache; }
 
@@ -43,6 +46,7 @@ namespace DollsEngine
 		VulkanQueue m_computeQueue;
 
 		VulkanCommandPoolManager m_commandPoolManager;
+		VulkanFenceManager m_fenceManager;
 
 		VulkanRenderPassCache m_renderPassCache;
 		VulkanFramebufferCache m_framebufferCache;
