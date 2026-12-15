@@ -16,7 +16,6 @@ namespace DollsEngine
         VulkanFence& operator=(VulkanFence&&) = delete;
 
         bool Create(bool createSignaled = false);
-
         VkFence GetHandle() const { return m_fence; }
 
         bool IsSignaled();
