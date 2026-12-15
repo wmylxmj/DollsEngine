@@ -129,10 +129,11 @@ namespace DollsEngine
 
         std::vector<uint32_t> m_colorAttachmentIndices;
         std::vector<uint32_t> m_colorResolveAttachmentIndices;
-        bool m_hasColorResolveAttachments = false;
 
         uint32_t m_depthStencilAttachmentIndex = VK_ATTACHMENT_UNUSED;
         uint32_t m_depthStencilResolveAttachmentIndex = VK_ATTACHMENT_UNUSED;
+
+        bool m_hasColorResolveAttachments = false;
     };
 
     template<>
