@@ -45,5 +45,4 @@ namespace DollsEngine
         m_imageView = imageView;
         return true;
     }
-
 }
