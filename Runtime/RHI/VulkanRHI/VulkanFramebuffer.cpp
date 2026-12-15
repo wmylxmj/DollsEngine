@@ -155,22 +155,24 @@ namespace DollsEngine
 
     bool VulkanFramebufferDescription::IsValid() const
     {
-        return !m_attachmentImages.empty() &&
-                m_attachmentImages.size() == m_attachmentViewDescriptions.size() &&
-                m_attachmentImages.size() == m_attachmentTextures.size() &&
-                m_width > 0 &&
-                m_height > 0 &&
-                m_renderPassCompatibilityDescription.GetAttachmentCount() == m_attachmentImages.size();
+        if (m_attachmentImages.empty()) return false;
+        if (m_attachmentImages.size() != m_attachmentViewDescriptions.size()) return false;
+        if (m_attachmentImages.size() != m_attachmentTextures.size()) return false;
+        if (m_width <= 0) return false;
+        if (m_height <= 0) return false;
+        if (m_renderPassCompatibilityDescription.GetAttachmentCount() != m_attachmentImages.size()) return false;
+        return true;
     }
 
     bool VulkanFramebufferDescription::operator==(const VulkanFramebufferDescription& other) const
     {
         // VulkanTexture* 是借用句柄，这里只比较实际来源数据。
-        return m_renderPassCompatibilityDescription == other.m_renderPassCompatibilityDescription &&
-                m_attachmentImages == other.m_attachmentImages &&
-                m_attachmentViewDescriptions == other.m_attachmentViewDescriptions &&
-                m_width == other.m_width &&
-                m_height == other.m_height;
+        if (m_renderPassCompatibilityDescription != other.m_renderPassCompatibilityDescription) return false;
+        if (m_attachmentImages != other.m_attachmentImages) return false;
+        if (m_attachmentViewDescriptions != other.m_attachmentViewDescriptions) return false;
+        if (m_width != other.m_width) return false;
+        if (m_height != other.m_height) return false;
+        return true;
     }
 
     VulkanFramebuffer::VulkanFramebuffer(VulkanDevice& device) :
