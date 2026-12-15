@@ -35,4 +35,24 @@ namespace DollsEngine
         std::unordered_map<VkCommandBufferLevel, std::vector<std::unique_ptr<VulkanCommandBuffer>>> m_commandBuffers;
         std::unordered_map<VkCommandBufferLevel, std::queue<VulkanCommandBuffer*>> m_availableCommandBuffers;
     };
+
+    class VulkanCommandPoolManager {
+    public:
+        explicit VulkanCommandPoolManager(VulkanDevice& device);
+
+        VulkanCommandPoolManager(const VulkanCommandPoolManager&) = delete;
+        VulkanCommandPoolManager& operator=(const VulkanCommandPoolManager&) = delete;
+        VulkanCommandPoolManager(VulkanCommandPoolManager&&) = delete;
+        VulkanCommandPoolManager& operator=(VulkanCommandPoolManager&&) = delete;
+
+        VulkanCommandPool* AcquireCommandPool(uint32_t queueFamilyIndex);
+        void ReleaseCommandPool(VulkanCommandPool* pCommandPool);
+
+    private:
+        VulkanDevice& m_device;
+
+        std::mutex m_commandPoolMutex;
+        std::unordered_map<uint32_t, std::vector<std::unique_ptr<VulkanCommandPool>>> m_commandPools;
+        std::unordered_map<uint32_t, std::queue<VulkanCommandPool*>> m_availableCommandPools;
+    };
 }

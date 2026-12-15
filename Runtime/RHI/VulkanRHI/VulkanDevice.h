@@ -9,9 +9,6 @@
 
 #include <vector>
 #include <utility>
-#include <mutex>
-#include <unordered_map>
-#include <queue>
 
 namespace DollsEngine
 {
@@ -27,8 +24,7 @@ namespace DollsEngine
 
 		VulkanPhysicalDevice GetPhysicalDevice() const { return m_physicalDevice; }
 
-		VulkanCommandPool* AcquireCommandPool(uint32_t queueFamilyIndex);
-		void ReleaseCommandPool(VulkanCommandPool* pCommandPool);
+		VulkanCommandPoolManager& GetCommandPoolManager() { return m_commandPoolManager; }
 
 		VulkanRenderPassCache& GetRenderPassCache() { return m_renderPassCache; }
 		VulkanFramebufferCache& GetFramebufferCache() { return m_framebufferCache; }
@@ -46,9 +42,7 @@ namespace DollsEngine
 		VulkanQueue m_graphicsQueue;
 		VulkanQueue m_computeQueue;
 
-		std::mutex m_commandPoolMutex;
-		std::unordered_map<uint32_t, std::vector<std::unique_ptr<VulkanCommandPool>>> m_commandPools;
-		std::unordered_map<uint32_t, std::queue<VulkanCommandPool*>> m_availableCommandPools;
+		VulkanCommandPoolManager m_commandPoolManager;
 
 		VulkanRenderPassCache m_renderPassCache;
 		VulkanFramebufferCache m_framebufferCache;

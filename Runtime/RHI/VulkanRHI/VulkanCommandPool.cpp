@@ -60,4 +60,37 @@ namespace DollsEngine
         std::lock_guard<std::mutex> lockGuard(m_mutex);
         m_availableCommandBuffers[pCommandBuffer->GetCommandBufferLevel()].push(pCommandBuffer);
     }
+
+    VulkanCommandPoolManager::VulkanCommandPoolManager(VulkanDevice& device) :
+        m_device(device)
+    {
+
+    }
+
+    VulkanCommandPool* VulkanCommandPoolManager::AcquireCommandPool(uint32_t queueFamilyIndex)
+    {
+        std::lock_guard<std::mutex> lockGuard(m_commandPoolMutex);
+
+        VulkanCommandPool* pCommandPool = nullptr;
+
+        if (!m_availableCommandPools[queueFamilyIndex].empty()) {
+            pCommandPool = m_availableCommandPools[queueFamilyIndex].front();
+            m_availableCommandPools[queueFamilyIndex].pop();
+        }
+
+        if (pCommandPool == nullptr) {
+            std::unique_ptr<VulkanCommandPool> pNewCommandPool = std::make_unique<VulkanCommandPool>(m_device);
+            pNewCommandPool->Create(queueFamilyIndex);
+            pCommandPool = pNewCommandPool.get();
+            m_commandPools[queueFamilyIndex].push_back(std::move(pNewCommandPool));
+        }
+
+        return pCommandPool;
+    }
+
+    void VulkanCommandPoolManager::ReleaseCommandPool(VulkanCommandPool* pCommandPool)
+    {
+        std::lock_guard<std::mutex> lockGuard(m_commandPoolMutex);
+        m_availableCommandPools[pCommandPool->GetQueueFamilyIndex()].push(pCommandPool);
+    }
 }

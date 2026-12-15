@@ -8,6 +8,7 @@ namespace DollsEngine
     VulkanDevice::VulkanDevice() :
         m_graphicsQueue(*this),
         m_computeQueue(*this),
+        m_commandPoolManager(*this),
         m_renderPassCache(*this),
         m_framebufferCache(*this) {}
 
@@ -110,33 +111,6 @@ namespace DollsEngine
                 }
             }
         }
-    }
-
-    VulkanCommandPool *VulkanDevice::AcquireCommandPool(uint32_t queueFamilyIndex)
-    {
-        std::lock_guard<std::mutex> lockGuard(m_commandPoolMutex);
-
-        VulkanCommandPool* pCommandPool = nullptr;
-
-        if (!m_availableCommandPools[queueFamilyIndex].empty()) {
-            pCommandPool = m_availableCommandPools[queueFamilyIndex].front();
-            m_availableCommandPools[queueFamilyIndex].pop();
-        }
-
-        if (pCommandPool == nullptr) {
-            std::unique_ptr<VulkanCommandPool> pNewCommandPool = std::make_unique<VulkanCommandPool>(*this);
-            pNewCommandPool->Create(queueFamilyIndex);
-            pCommandPool = pNewCommandPool.get();
-            m_commandPools[queueFamilyIndex].push_back(std::move(pNewCommandPool));
-        }
-
-        return pCommandPool;
-    }
-
-    void VulkanDevice::ReleaseCommandPool(VulkanCommandPool* pCommandPool)
-    {
-        std::lock_guard<std::mutex> lockGuard(m_commandPoolMutex);
-        m_availableCommandPools[pCommandPool->GetQueueFamilyIndex()].push(pCommandPool);
     }
 
 }
