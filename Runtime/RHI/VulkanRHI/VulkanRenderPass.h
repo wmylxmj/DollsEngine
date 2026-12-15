@@ -183,6 +183,7 @@ namespace DollsEngine
 
     private:
         VulkanDevice& m_device;
+
         VkRenderPass m_renderPass = VK_NULL_HANDLE;
     };
 
@@ -211,6 +212,7 @@ namespace DollsEngine
 
     private:
         VulkanDevice& m_device;
+
         std::shared_mutex m_mutex;
         std::unordered_map<VulkanRenderPassDescription, std::unique_ptr<VulkanRenderPass>, Hash<VulkanRenderPassDescription>> m_renderPassCaches;
     };

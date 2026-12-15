@@ -130,6 +130,7 @@ namespace DollsEngine
 
     private:
         VulkanDevice& m_device;
+
         std::shared_mutex m_cacheMutex;
         std::unordered_map<VulkanFramebufferDescription, std::unique_ptr<VulkanFramebuffer>, Hash<VulkanFramebufferDescription>> m_framebufferCaches;
     };
