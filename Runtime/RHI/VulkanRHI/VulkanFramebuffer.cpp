@@ -44,7 +44,8 @@ namespace DollsEngine
             if (m_attachmentImages.empty()) {
                 m_width = mipWidth;
                 m_height = mipHeight;
-            } else if (m_width != mipWidth || m_height != mipHeight) {
+            }
+            else if (m_width != mipWidth || m_height != mipHeight) {
                 return false;
             }
 
