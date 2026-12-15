@@ -32,7 +32,6 @@ namespace DollsEngine
         bool HasDepthStencilResolveAttachment() const { return m_depthStencilResolveAttachmentReference.attachment != VK_ATTACHMENT_UNUSED; }
 
         bool operator==(const VulkanRenderPassDescription& other) const;
-        bool operator!=(const VulkanRenderPassDescription& other) const { return !(*this == other); }
 
     private:
         std::vector<VkAttachmentDescription> m_attachmentDescriptions;
@@ -107,7 +106,6 @@ namespace DollsEngine
         void Initialize(const VulkanRenderPassDescription& description);
 
         bool operator==(const VulkanRenderPassCompatibilityDescription& other) const;
-        bool operator!=(const VulkanRenderPassCompatibilityDescription& other) const { return !(*this == other); }
 
         uint32_t GetAttachmentCount() const { return static_cast<uint32_t>(m_attachmentFormats.size()); }
         uint32_t GetColorAttachmentCount() const { return static_cast<uint32_t>(m_colorAttachmentIndices.size()); }
