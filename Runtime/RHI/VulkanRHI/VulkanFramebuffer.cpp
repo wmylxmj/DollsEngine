@@ -27,16 +27,13 @@ namespace DollsEngine
             uint32_t baseArrayLayer,
             uint32_t arrayLayerCount,
             VkImageAspectFlags aspectMask
-        ) -> bool
-        {
-            if (pTexture == nullptr)
-            {
+        ) -> bool {
+            if (pTexture == nullptr) {
                 return true;
             }
 
             auto* pVulkanTexture = static_cast<VulkanTexture*>(pTexture);
-            if (pVulkanTexture->GetImage() == VK_NULL_HANDLE || arrayLayerCount == 0)
-            {
+            if (pVulkanTexture->GetImage() == VK_NULL_HANDLE || arrayLayerCount == 0) {
                 return false;
             }
 
@@ -44,20 +41,16 @@ namespace DollsEngine
             const uint32_t mipWidth = std::max(1u, pTexture->GetWidth() >> baseMipLevel);
             const uint32_t mipHeight = std::max(1u, pTexture->GetHeight() >> baseMipLevel);
 
-            if (m_attachmentImages.empty())
-            {
+            if (m_attachmentImages.empty()) {
                 m_width = mipWidth;
                 m_height = mipHeight;
-            }
-            else if (m_width != mipWidth || m_height != mipHeight)
-            {
+            } else if (m_width != mipWidth || m_height != mipHeight) {
                 return false;
             }
 
             // 所有附件的层数必须一致
             if (!m_attachmentViewDescriptions.empty() &&
-                m_attachmentViewDescriptions.front().arrayLayerCount != arrayLayerCount)
-            {
+                m_attachmentViewDescriptions.front().arrayLayerCount != arrayLayerCount) {
                 return false;
             }
 
@@ -78,39 +71,34 @@ namespace DollsEngine
         };
 
         // 附件顺序必须与 VulkanRenderPassDescription::Initialize 保持一致
-        for (const auto& colorAttachmentInfo : renderPassBeginInfo.colorAttachmentInfos)
-        {
+        for (const auto& colorAttachmentInfo : renderPassBeginInfo.colorAttachmentInfos) {
             if (!appendAttachment(
                 colorAttachmentInfo.pTexture,
                 colorAttachmentInfo.baseMipLevel,
                 colorAttachmentInfo.baseArrayLayer,
                 colorAttachmentInfo.arrayLayerCount,
                 VK_IMAGE_ASPECT_COLOR_BIT
-            ))
-            {
+            )) {
                 return false;
             }
 
             if (colorAttachmentInfo.pTexture != nullptr &&
                 colorAttachmentInfo.pTexture->GetSampleCount() > 1 &&
-                colorAttachmentInfo.pResolveTexture != nullptr)
-            {
+                colorAttachmentInfo.pResolveTexture != nullptr) {
                 if (!appendAttachment(
                     colorAttachmentInfo.pResolveTexture,
                     colorAttachmentInfo.baseMipLevel,
                     colorAttachmentInfo.baseArrayLayer,
                     colorAttachmentInfo.arrayLayerCount,
                     VK_IMAGE_ASPECT_COLOR_BIT
-                ))
-                {
+                )) {
                     return false;
                 }
             }
         }
 
         const RHIRenderingDepthStencilAttachmentInfo& depthStencilAttachmentInfo = renderPassBeginInfo.depthStencilAttachmentInfo;
-        if (depthStencilAttachmentInfo.pTexture != nullptr)
-        {
+        if (depthStencilAttachmentInfo.pTexture != nullptr) {
             const VkImageAspectFlags aspectMask = GetDepthStencilAspectMask(ConvertToVkFormat(depthStencilAttachmentInfo.pTexture->GetPixelFormat()));
 
             if (!appendAttachment(
@@ -119,22 +107,19 @@ namespace DollsEngine
                 depthStencilAttachmentInfo.baseArrayLayer,
                 depthStencilAttachmentInfo.arrayLayerCount,
                 aspectMask
-            ))
-            {
+            )) {
                 return false;
             }
 
             if (depthStencilAttachmentInfo.pTexture->GetSampleCount() > 1 &&
-                depthStencilAttachmentInfo.pResolveTexture != nullptr)
-            {
+                depthStencilAttachmentInfo.pResolveTexture != nullptr) {
                 if (!appendAttachment(
                     depthStencilAttachmentInfo.pResolveTexture,
                     depthStencilAttachmentInfo.baseMipLevel,
                     depthStencilAttachmentInfo.baseArrayLayer,
                     depthStencilAttachmentInfo.arrayLayerCount,
                     aspectMask
-                ))
-                {
+                )) {
                     return false;
                 }
             }
@@ -185,8 +170,7 @@ namespace DollsEngine
     {
         if (m_framebuffer != VK_NULL_HANDLE ||
             renderPass == VK_NULL_HANDLE ||
-            !description.IsValid())
-        {
+            !description.IsValid()) {
             return false;
         }
 
@@ -197,8 +181,7 @@ namespace DollsEngine
         // 附件顺序必须与 RenderPass 附件顺序完全一致
         if (attachmentTextures.empty() ||
             attachmentTextures.size() != attachmentViewDescriptions.size() ||
-            attachmentTextures.size() != description.GetRenderPassCompatibilityDescription().GetAttachmentCount())
-        {
+            attachmentTextures.size() != description.GetRenderPassCompatibilityDescription().GetAttachmentCount()) {
             return false;
         }
 
@@ -209,17 +192,14 @@ namespace DollsEngine
         m_attachmentTextureViews.clear();
         m_attachmentTextureViews.reserve(attachmentTextures.size());
 
-        for (size_t index = 0; index < attachmentTextures.size(); ++index)
-        {
+        for (size_t index = 0; index < attachmentTextures.size(); ++index) {
             VulkanTexture* pTexture = attachmentTextures[index];
-            if (pTexture == nullptr)
-            {
+            if (pTexture == nullptr) {
                 return false;
             }
 
             VulkanTextureView* pView = pTexture->GetOrCreateTextureView(attachmentViewDescriptions[index]);
-            if (pView == nullptr || pView->GetHandle() == VK_NULL_HANDLE)
-            {
+            if (pView == nullptr || pView->GetHandle() == VK_NULL_HANDLE) {
                 return false;
             }
 
@@ -228,8 +208,7 @@ namespace DollsEngine
         }
 
         const uint32_t layers = description.GetLayers();
-        if (layers == 0 || layers == VK_REMAINING_ARRAY_LAYERS)
-        {
+        if (layers == 0 || layers == VK_REMAINING_ARRAY_LAYERS) {
             return false;
         }
 
@@ -242,8 +221,7 @@ namespace DollsEngine
         framebufferCreateInfo.height = description.GetHeight();
         framebufferCreateInfo.layers = layers;
 
-        if (vkCreateFramebuffer(m_device.GetHandle(), &framebufferCreateInfo, nullptr, &m_framebuffer) != VK_SUCCESS)
-        {
+        if (vkCreateFramebuffer(m_device.GetHandle(), &framebufferCreateInfo, nullptr, &m_framebuffer) != VK_SUCCESS) {
             m_framebuffer = VK_NULL_HANDLE;
             return false;
         }
