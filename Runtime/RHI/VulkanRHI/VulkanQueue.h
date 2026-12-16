@@ -6,6 +6,9 @@ namespace DollsEngine
 {
     class VulkanDevice;
 
+    class VulkanSubmission {
+    };
+
     class VulkanQueue {
     public:
         VulkanQueue(VulkanDevice& device) : m_device(device) {}
