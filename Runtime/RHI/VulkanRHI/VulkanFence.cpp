@@ -180,7 +180,8 @@ namespace DollsEngine
             static_cast<uint32_t>(fenceHandles.size()),
             fenceHandles.data(),
             VK_FALSE,
-            timeout);
+            timeout
+        );
         if (result != VK_SUCCESS) {
             return false;
         }
