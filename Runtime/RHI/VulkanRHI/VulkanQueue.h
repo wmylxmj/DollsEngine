@@ -7,10 +7,13 @@
 namespace DollsEngine
 {
     class VulkanDevice;
+    class VulkanFence;
 
     class VulkanSubmission {
         // 等待的时间线信号量值：不支持时间线信号量时为 Fence 模拟的逻辑值
         uint64_t m_pendingTimelineSemaphoreValue = 0;
+        // 等待的围栏：不支持时间线信号量时用于等待 GPU 完成
+        VulkanFence* m_pendingFence = nullptr;
     };
 
     class VulkanQueue {
