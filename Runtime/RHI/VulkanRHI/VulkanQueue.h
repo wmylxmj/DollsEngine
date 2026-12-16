@@ -2,11 +2,15 @@
 
 #include "VulkanAPI.h"
 
+#include <cstdint>
+
 namespace DollsEngine
 {
     class VulkanDevice;
 
     class VulkanSubmission {
+        // 等待的时间线信号量值：不支持时间线信号量时为 Fence 模拟的逻辑值
+        uint64_t m_pendingTimelineSemaphoreValue = 0;
     };
 
     class VulkanQueue {
