@@ -61,16 +61,24 @@ namespace DollsEngine
         m_images.resize(imageCount);
         vkGetSwapchainImagesKHR(m_device.GetHandle(), m_swapchain, &imageCount, m_images.data());
 
+        m_readyToRenderSemaphores.clear();
         for (uint32_t i = 0; i < imageCount; ++i) {
-            m_readyToRenderSemaphores.emplace_back(m_device);
-            m_readyToRenderSemaphores[i].Create();
+            std::shared_ptr<VulkanSemaphore> pSemaphore = std::make_shared<VulkanSemaphore>(m_device);
+            if (!pSemaphore->Create()) {
+                return false;
+            }
+            m_readyToRenderSemaphores.push_back(std::move(pSemaphore));
         }
 
         return true;
     }
 
-    bool VulkanSwapchain::AcquireNextImage(uint32_t &outImageIndex, VulkanSemaphore*& pOutSemaphore)
+    bool VulkanSwapchain::AcquireNextImage(uint32_t &outImageIndex, std::shared_ptr<VulkanSemaphore>& pOutSemaphore)
     {
+        if (m_readyToRenderSemaphores.empty()) {
+            return false;
+        }
+
         uint32_t imageIndex;
         m_currentSemaphoreIndex = (m_currentSemaphoreIndex + 1) % m_readyToRenderSemaphores.size();
 
@@ -78,14 +86,14 @@ namespace DollsEngine
             m_device.GetHandle(),
             m_swapchain,
             UINT64_MAX,
-            m_readyToRenderSemaphores[m_currentSemaphoreIndex].GetHandle(),
+            m_readyToRenderSemaphores[m_currentSemaphoreIndex]->GetHandle(),
             VK_NULL_HANDLE,
             &imageIndex) != VK_SUCCESS) {
             return false;
         }
 
         outImageIndex = imageIndex;
-        pOutSemaphore = &m_readyToRenderSemaphores[m_currentSemaphoreIndex];
+        pOutSemaphore = m_readyToRenderSemaphores[m_currentSemaphoreIndex];
         return true;
     }
 

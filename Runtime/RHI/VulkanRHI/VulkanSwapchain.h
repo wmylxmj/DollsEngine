@@ -3,6 +3,7 @@
 #include "VulkanAPI.h"
 #include "VulkanSemaphore.h"
 
+#include <memory>
 #include <vector>
 
 namespace DollsEngine
@@ -15,7 +16,7 @@ namespace DollsEngine
 
         bool Create(VkSurfaceKHR surface, uint32_t width, uint32_t height, bool vsync, VkSwapchainKHR oldSwapchain = VK_NULL_HANDLE);
 
-        bool AcquireNextImage(uint32_t& outImageIndex, VulkanSemaphore*& pOutSemaphore);
+        bool AcquireNextImage(uint32_t& outImageIndex, std::shared_ptr<VulkanSemaphore>& pOutSemaphore);
 
         VkSurfaceKHR GetSurface() const { return m_surface; }
         VkSwapchainKHR GetHandle() const { return m_swapchain; }
@@ -30,7 +31,7 @@ namespace DollsEngine
 
         std::vector<VkImage> m_images;
 
-        std::vector<VulkanSemaphore> m_readyToRenderSemaphores;
+        std::vector<std::shared_ptr<VulkanSemaphore>> m_readyToRenderSemaphores;
         // 当前信号量索引
         uint32_t m_currentSemaphoreIndex = 0;
 
