@@ -91,21 +91,6 @@ namespace DollsEngine
     {
     }
 
-    VulkanFence* VulkanFenceManager::CreateFence(bool createSignaled)
-    {
-        std::unique_ptr<VulkanFence> pNewFence = std::make_unique<VulkanFence>(m_device);
-        if (!pNewFence->Create(createSignaled)) {
-            return nullptr;
-        }
-
-        VulkanFence* pFence = pNewFence.get();
-        {
-            std::lock_guard<std::mutex> lockGuard(m_mutex);
-            m_fencePool.push_back(std::move(pNewFence));
-        }
-        return pFence;
-    }
-
     VulkanFence* VulkanFenceManager::AcquireFence(bool createSignaled)
     {
         if (!createSignaled) {
@@ -117,6 +102,42 @@ namespace DollsEngine
             }
         }
         return CreateFence(createSignaled);
+    }
+
+    void VulkanFenceManager::ReleaseFence(VulkanFence*& pFence)
+    {
+        if (pFence == nullptr) {
+            return;
+        }
+        if (!pFence->Reset()) {
+            return;
+        }
+
+        VulkanFence* pReleasedFence = pFence;
+        pFence = nullptr;
+
+        std::lock_guard<std::mutex> lockGuard(m_mutex);
+        m_freeFences.push(pReleasedFence);
+    }
+
+    bool VulkanFenceManager::WaitAndReleaseFence(VulkanFence*& pFence, uint64_t timeout)
+    {
+        if (pFence == nullptr) {
+            return false;
+        }
+        if (!pFence->Wait(timeout)) {
+            return false;
+        }
+        if (!pFence->Reset()) {
+            return false;
+        }
+
+        VulkanFence* pReleasedFence = pFence;
+        pFence = nullptr;
+
+        std::lock_guard<std::mutex> lockGuard(m_mutex);
+        m_freeFences.push(pReleasedFence);
+        return true;
     }
 
     bool VulkanFenceManager::IsFenceSignaled(VulkanFence* pFence)
@@ -179,39 +200,18 @@ namespace DollsEngine
         return pFence->Reset();
     }
 
-    void VulkanFenceManager::ReleaseFence(VulkanFence*& pFence)
+    VulkanFence* VulkanFenceManager::CreateFence(bool createSignaled)
     {
-        if (pFence == nullptr) {
-            return;
-        }
-        if (!pFence->Reset()) {
-            return;
+        std::unique_ptr<VulkanFence> pNewFence = std::make_unique<VulkanFence>(m_device);
+        if (!pNewFence->Create(createSignaled)) {
+            return nullptr;
         }
 
-        VulkanFence* pReleasedFence = pFence;
-        pFence = nullptr;
-
-        std::lock_guard<std::mutex> lockGuard(m_mutex);
-        m_freeFences.push(pReleasedFence);
-    }
-
-    bool VulkanFenceManager::WaitAndReleaseFence(VulkanFence*& pFence, uint64_t timeout)
-    {
-        if (pFence == nullptr) {
-            return false;
+        VulkanFence* pFence = pNewFence.get();
+        {
+            std::lock_guard<std::mutex> lockGuard(m_mutex);
+            m_fencePool.push_back(std::move(pNewFence));
         }
-        if (!pFence->Wait(timeout)) {
-            return false;
-        }
-        if (!pFence->Reset()) {
-            return false;
-        }
-
-        VulkanFence* pReleasedFence = pFence;
-        pFence = nullptr;
-
-        std::lock_guard<std::mutex> lockGuard(m_mutex);
-        m_freeFences.push(pReleasedFence);
-        return true;
+        return pFence;
     }
 }

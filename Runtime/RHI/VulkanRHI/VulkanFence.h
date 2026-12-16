@@ -47,12 +47,8 @@ namespace DollsEngine
         VulkanFenceManager(VulkanFenceManager&&) = delete;
         VulkanFenceManager& operator=(VulkanFenceManager&&) = delete;
 
+        // Thread-safe: shared pool state is protected by m_mutex.
         VulkanFence* AcquireFence(bool createSignaled = false);
-
-        bool IsFenceSignaled(VulkanFence* pFence);
-        bool WaitForFence(VulkanFence* pFence, uint64_t timeout = UINT64_MAX);
-        bool WaitForAnyFence(std::span<VulkanFence*> fences, uint64_t timeout = UINT64_MAX);
-        bool ResetFence(VulkanFence* pFence);
 
         // Caller must ensure the fence is idle (signaled or not submitted); reset before recycling.
         void ReleaseFence(VulkanFence*& pFence);
@@ -60,7 +56,14 @@ namespace DollsEngine
         // On success, reset and recycle; keeps the caller's pointer on timeout or error.
         bool WaitAndReleaseFence(VulkanFence*& pFence, uint64_t timeout = UINT64_MAX);
 
+        // Not thread-safe: operates directly on the caller-provided fence without locking.
+        bool IsFenceSignaled(VulkanFence* pFence);
+        bool WaitForFence(VulkanFence* pFence, uint64_t timeout = UINT64_MAX);
+        bool WaitForAnyFence(std::span<VulkanFence*> fences, uint64_t timeout = UINT64_MAX);
+        bool ResetFence(VulkanFence* pFence);
+
     private:
+        // Thread-safe: pool insertion is protected by m_mutex.
         VulkanFence* CreateFence(bool createSignaled);
 
         VulkanDevice& m_device;
