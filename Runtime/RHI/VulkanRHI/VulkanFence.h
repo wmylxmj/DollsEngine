@@ -49,10 +49,8 @@ namespace DollsEngine
 
         // Thread-safe: shared pool state is protected by m_mutex.
         VulkanFence* AcquireFence(bool createSignaled = false);
-
         // Caller must ensure the fence is idle (signaled or not submitted); reset before recycling.
         void ReleaseFence(VulkanFence*& pFence);
-
         // On success, reset and recycle; keeps the caller's pointer on timeout or error.
         bool WaitAndReleaseFence(VulkanFence*& pFence, uint64_t timeout = UINT64_MAX);
 
@@ -69,7 +67,6 @@ namespace DollsEngine
         VulkanDevice& m_device;
 
         std::mutex m_mutex;
-
         // Destruction deferred: fencePool owns all created fences; lifecycle to be handled with Deinit later.
         std::vector<std::unique_ptr<VulkanFence>> m_fencePool;
         std::queue<VulkanFence*> m_freeFences;
