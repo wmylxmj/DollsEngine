@@ -11,7 +11,6 @@ namespace DollsEngine
     VulkanFence::VulkanFence(VulkanDevice& device) :
         m_device(device)
     {
-
     }
 
     bool VulkanFence::Create(bool createSignaled)
@@ -90,7 +89,6 @@ namespace DollsEngine
     VulkanFenceManager::VulkanFenceManager(VulkanDevice& device) :
         m_device(device)
     {
-
     }
 
     VulkanFence* VulkanFenceManager::CreateFence(bool createSignaled)
