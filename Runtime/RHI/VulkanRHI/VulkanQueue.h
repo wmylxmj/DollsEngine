@@ -11,6 +11,7 @@ namespace DollsEngine
     class VulkanDevice;
     class VulkanFence;
     class VulkanSemaphore;
+    class VulkanCommandBuffer;
 
     class VulkanSubmission {
         // 等待的时间线信号量值：不支持时间线信号量时为 Fence 模拟的逻辑值
@@ -20,6 +21,7 @@ namespace DollsEngine
 
         std::vector<std::shared_ptr<VulkanSemaphore>> m_waitSemaphores;
         std::vector<VkPipelineStageFlags> m_waitStages;
+        std::vector<VulkanCommandBuffer*> m_commandBuffers;
     };
 
     class VulkanQueue {
