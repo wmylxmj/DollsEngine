@@ -18,7 +18,7 @@ namespace DollsEngine
         // 等待的围栏：不支持时间线信号量时用于等待 GPU 完成
         VulkanFence* m_pendingFence = nullptr;
 
-        std::vector<std::shared_ptr<VulkanSemaphore>>
+        std::vector<std::shared_ptr<VulkanSemaphore>> m_waitSemaphores;
     };
 
     class VulkanQueue {
