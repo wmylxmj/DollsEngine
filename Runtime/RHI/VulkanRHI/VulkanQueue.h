@@ -19,6 +19,7 @@ namespace DollsEngine
         VulkanFence* m_pendingFence = nullptr;
 
         std::vector<std::shared_ptr<VulkanSemaphore>> m_waitSemaphores;
+        std::vector<VkPipelineStageFlags> m_waitStages;
     };
 
     class VulkanQueue {
