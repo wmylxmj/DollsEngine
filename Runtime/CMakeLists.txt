@@ -77,6 +77,8 @@ add_executable(DollsEngine
         Application/Platforms/NativeWindow.h
         Application/Platforms/NativePlatformService.h
         main.cpp
+        RHI/VulkanRHI/VulkanTextureView.cpp
+        RHI/VulkanRHI/VulkanTextureView.h
 )
 
 if (WIN32)
