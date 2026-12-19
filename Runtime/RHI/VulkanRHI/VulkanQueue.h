@@ -22,6 +22,7 @@ namespace DollsEngine
         std::vector<std::shared_ptr<VulkanSemaphore>> m_waitSemaphores;
         std::vector<VkPipelineStageFlags> m_waitStages;
         std::vector<VulkanCommandBuffer*> m_commandBuffers;
+        std::vector<std::shared_ptr<VulkanSemaphore>> m_signalSemaphores;
     };
 
     class VulkanQueue {
