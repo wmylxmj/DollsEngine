@@ -22,7 +22,7 @@ namespace DollsEngine
             description.aspectMask == VK_IMAGE_ASPECT_NONE ||
             m_imageView != VK_NULL_HANDLE) {
             return false;
-            }
+        }
 
         VkImageViewCreateInfo imageViewCreateInfo = {};
         imageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
