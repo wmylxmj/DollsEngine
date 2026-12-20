@@ -43,6 +43,7 @@ namespace DollsEngine
         uint32_t m_queueIndex;
 
         uint64_t m_currentTimelineSemaphoreValue = 0;
+        uint64_t m_nextTimelineSemaphoreValue = 1;
     };
 }
 
