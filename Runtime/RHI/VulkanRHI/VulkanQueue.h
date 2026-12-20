@@ -44,6 +44,7 @@ namespace DollsEngine
 
         uint64_t m_nextTimelineSemaphoreValue = 1;
         // 已完成的时间线信号量值
+        uint64_t m_completedTimelineSemaphoreValue = 0;
     };
 }
 
