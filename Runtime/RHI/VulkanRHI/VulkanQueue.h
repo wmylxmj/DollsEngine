@@ -36,6 +36,8 @@ namespace DollsEngine
         uint32_t GetQueueFamilyIndex() const { return m_queueFamilyIndex; }
         uint32_t GetQueueIndex() const { return m_queueIndex; }
 
+        uint64_t GetCompletedTimelineSemaphoreValue() const { return m_completedTimelineSemaphoreValue; }
+
     private:
         VulkanDevice& m_device;
 
