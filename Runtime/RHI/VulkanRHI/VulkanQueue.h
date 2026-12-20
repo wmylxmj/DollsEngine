@@ -41,6 +41,8 @@ namespace DollsEngine
         VkQueue m_queue;
         uint32_t m_queueFamilyIndex;
         uint32_t m_queueIndex;
+
+        uint64_t m_currentTimelineSemaphoreValue = 0;
     };
 }
 
