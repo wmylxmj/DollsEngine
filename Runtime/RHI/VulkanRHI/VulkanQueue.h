@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include <deque>
 
 namespace DollsEngine
 {
@@ -44,6 +45,9 @@ namespace DollsEngine
 
         uint64_t m_nextTimelineSemaphoreValue = 1;
         uint64_t m_completedTimelineSemaphoreValue = 0;
+
+        // 等待完成
+        std::deque<VulkanSubmission> m_pendingCompletions;
     };
 }
 
