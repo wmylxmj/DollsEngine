@@ -43,6 +43,7 @@ namespace DollsEngine
         uint32_t m_queueFamilyIndex;
         uint32_t m_queueIndex;
 
+        // 不支持时间线信号量时由围栏模拟
         uint64_t m_nextTimelineSemaphoreValue = 1;
         uint64_t m_completedTimelineSemaphoreValue = 0;
 
