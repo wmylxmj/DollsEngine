@@ -4,7 +4,7 @@
 
 #include "VulkanTexture.h"
 
-#include "VulkanRHIUtils.h"
+#include "VulkanRHIUtilities.h"
 
 namespace DollsEngine
 {

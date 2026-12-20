@@ -1,6 +1,6 @@
 #include "VulkanRenderPass.h"
 
-#include "VulkanRHIUtils.h"
+#include "VulkanRHIUtilities.h"
 #include "VulkanTexture.h"
 #include "VulkanDevice.h"
 
