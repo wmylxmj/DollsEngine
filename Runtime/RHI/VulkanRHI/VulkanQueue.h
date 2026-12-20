@@ -38,6 +38,8 @@ namespace DollsEngine
 
         uint64_t GetCompletedTimelineSemaphoreValue() const { return m_completedTimelineSemaphoreValue; }
 
+        uint32_t ProcessCompletedSubmissions();
+
     private:
         VulkanDevice& m_device;
 
