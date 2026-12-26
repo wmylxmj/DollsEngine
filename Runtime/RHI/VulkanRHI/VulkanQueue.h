@@ -13,6 +13,7 @@ namespace DollsEngine
     class VulkanFence;
     class VulkanSemaphore;
     class VulkanCommandBuffer;
+    class VulkanQueue;
 
     class VulkanSubmission {
     private:
