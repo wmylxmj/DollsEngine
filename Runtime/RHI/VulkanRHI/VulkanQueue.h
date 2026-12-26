@@ -15,15 +15,16 @@ namespace DollsEngine
     class VulkanCommandBuffer;
 
     class VulkanSubmission {
+        std::vector<std::shared_ptr<VulkanSemaphore>> m_waitSemaphores;
+        std::vector<VkPipelineStageFlags> m_waitStages;
+        std::vector<VulkanCommandBuffer*> m_commandBuffers;
+        std::vector<std::shared_ptr<VulkanSemaphore>> m_signalSemaphores;
+
         // 等待的时间线信号量值：不支持时间线信号量时为 Fence 模拟的逻辑值
         uint64_t m_pendingTimelineSemaphoreValue = 0;
         // 等待的围栏：不支持时间线信号量时用于等待 GPU 完成
         VulkanFence* m_pendingFence = nullptr;
 
-        std::vector<std::shared_ptr<VulkanSemaphore>> m_waitSemaphores;
-        std::vector<VkPipelineStageFlags> m_waitStages;
-        std::vector<VulkanCommandBuffer*> m_commandBuffers;
-        std::vector<std::shared_ptr<VulkanSemaphore>> m_signalSemaphores;
     };
 
     class VulkanQueue {
