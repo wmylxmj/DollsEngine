@@ -28,7 +28,6 @@ namespace DollsEngine
         uint64_t m_pendingTimelineSemaphoreValue = 0;
         // 等待的围栏：不支持时间线信号量时用于等待 GPU 完成
         VulkanFence* m_pendingFence = nullptr;
-
     };
 
     class VulkanQueue {
