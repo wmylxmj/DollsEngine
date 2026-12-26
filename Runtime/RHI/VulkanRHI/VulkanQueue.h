@@ -17,6 +17,8 @@ namespace DollsEngine
 
     class VulkanSubmission {
     private:
+        VulkanQueue& m_queue;
+
         std::vector<std::shared_ptr<VulkanSemaphore>> m_waitSemaphores;
         std::vector<VkPipelineStageFlags> m_waitStages;
         std::vector<VulkanCommandBuffer*> m_commandBuffers;
