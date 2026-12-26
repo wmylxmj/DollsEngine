@@ -16,6 +16,8 @@ namespace DollsEngine
     class VulkanQueue;
 
     class VulkanSubmission {
+    public:
+
     private:
         VulkanQueue& m_queue;
 
