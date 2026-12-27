@@ -1,7 +1,8 @@
 #pragma once
 
+#include "VulkanAPI.h"
 #include "../RHITexture.h"
-#include "VulkanTextureView.h"
+#include "../../Core/Hash/Hash.h"
 
 #include <unordered_map>
 #include <memory>
