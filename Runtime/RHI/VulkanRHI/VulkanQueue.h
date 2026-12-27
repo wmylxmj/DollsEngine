@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <unordered_map>
 #include <vector>
 #include <deque>
 
@@ -34,6 +35,15 @@ namespace DollsEngine
 
         explicit VulkanSubmission(VulkanQueue& queue) : queue(queue) {}
     };
+
+    // 二值信号量的"已信号"登记项：该信号由哪条队列的哪个逻辑时间线值信号
+    struct VulkanBinarySemaphoreSignalInfo {
+        uint64_t timelineValue = 0;
+        VulkanQueue* queue = nullptr;
+    };
+
+    // 已信号但尚未被消费的二值信号量，由 VulkanDevice 持有并在各队列间共享
+    using VulkanSignaledBinarySemaphoreMap = std::unordered_map<VkSemaphore, VulkanBinarySemaphoreSignalInfo>;
 
     class VulkanQueue {
     public:
