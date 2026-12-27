@@ -54,17 +54,35 @@ namespace DollsEngine
         VkQueue GetHandle() const { return m_queue; }
         uint32_t GetQueueFamilyIndex() const { return m_queueFamilyIndex; }
         uint32_t GetQueueIndex() const { return m_queueIndex; }
+        // 未 Initialize 时为 false（例如设备没有独立的 compute 队列族）
+        bool IsValid() const { return m_queue != VK_NULL_HANDLE; }
 
+        // 已提交到 GPU 的最后一个逻辑时间线值（不一定已完成）
+        uint64_t GetLastSubmittedTimelineSemaphoreValue() const { return m_nextTimelineSemaphoreValue - 1; }
         uint64_t GetCompletedTimelineSemaphoreValue() const { return m_completedTimelineSemaphoreValue; }
 
-        uint32_t ProcessCompletedSubmissions();
+        void EnqueueSubmission(VulkanSubmission&& submission);
+
+        // 提交队首起所有等待条件已满足的提交，遇到第一个未满足的即停止；返回提交的提交数量
+        uint32_t SubmitPendingSubmissions(VulkanSignaledBinarySemaphoreMap& signaledSemaphores);
+
+        // 处理已完成的提交：队首围栏已信号即回收并推进 completed 值；返回完成的提交数量。
+        // timeout == 0 只轮询；> 0 时最多阻塞等待队首围栏 timeout 纳秒（只阻塞一次）
+        uint32_t ProcessCompletedSubmissions(uint64_t timeout = 0);
+
+        // 队首待完成提交的围栏（没有待完成提交、或队首是空提交时为 nullptr）
+        VulkanFence* PeekPendingCompletionFence();
 
     private:
+        bool CanSubmit(const VulkanSubmission& submission, const VulkanSignaledBinarySemaphoreMap& signaledSemaphores) const;
+        void SubmitSubmission(VulkanSubmission& submission, VulkanSignaledBinarySemaphoreMap& signaledSemaphores);
+        void CompleteSubmission(VulkanSubmission& submission);
+
         VulkanDevice& m_device;
 
-        VkQueue m_queue;
-        uint32_t m_queueFamilyIndex;
-        uint32_t m_queueIndex;
+        VkQueue m_queue = VK_NULL_HANDLE;
+        uint32_t m_queueFamilyIndex = 0;
+        uint32_t m_queueIndex = 0;
 
         // 不支持时间线信号量时由围栏模拟
         uint64_t m_nextTimelineSemaphoreValue = 1;
@@ -77,5 +95,3 @@ namespace DollsEngine
         std::deque<VulkanSubmission> m_pendingCompletions;
     };
 }
-
-
