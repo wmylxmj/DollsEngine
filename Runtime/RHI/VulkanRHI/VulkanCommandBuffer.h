@@ -16,6 +16,10 @@ namespace  DollsEngine
 
         VkCommandBufferLevel GetCommandBufferLevel() const { return m_commandBufferLevel; }
 
+        // 归还命令池前调用：命令缓冲已在 GPU 上执行完，Reset 后可复用
+        bool Reset();
+        VulkanCommandPool& GetCommandPool() const { return m_commandPool; }
+
     private:
         VulkanDevice& m_device;
         VulkanCommandPool& m_commandPool;

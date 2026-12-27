@@ -34,5 +34,14 @@ namespace DollsEngine
         return true;
     }
 
+    bool VulkanCommandBuffer::Reset()
+    {
+        if (m_commandBuffer == VK_NULL_HANDLE) {
+            return false;
+        }
+
+        return vkResetCommandBuffer(m_commandBuffer, 0) == VK_SUCCESS;
+    }
+
 
 }
