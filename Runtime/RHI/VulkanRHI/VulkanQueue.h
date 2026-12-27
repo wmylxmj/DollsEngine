@@ -18,14 +18,17 @@ namespace DollsEngine
     struct VulkanSubmission {
         VulkanQueue& queue;
 
+        // 必须在设备级已信号注册表中命中（外部信号的除外）才会被提交
         std::vector<std::shared_ptr<VulkanSemaphore>> waitSemaphores;
+        // 与 waitSemaphores 一一对应
         std::vector<VkPipelineStageFlags> waitStages;
         std::vector<VulkanCommandBuffer*> commandBuffers;
+        // 提交成功后登记进设备级已信号注册表
         std::vector<std::shared_ptr<VulkanSemaphore>> signalSemaphores;
 
-        // 等待的时间线信号量值：不支持时间线信号量时为 Fence 模拟的逻辑值
+        // 本提交信号的逻辑时间线值（围栏模拟）：提交时分配；空提交取上一个值，跟随之前的工作完成
         uint64_t pendingTimelineSemaphoreValue = 0;
-        // 等待的围栏：不支持时间线信号量时用于等待 GPU 完成
+        // 本提交的围栏：提交时取得，完成后归还；空提交为 nullptr
         VulkanFence* pendingFence = nullptr;
 
         explicit VulkanSubmission(VulkanQueue& queue) : queue(queue) {}
