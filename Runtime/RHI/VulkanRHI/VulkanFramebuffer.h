@@ -2,7 +2,7 @@
 
 #include "VulkanAPI.h"
 #include "VulkanRenderPass.h"
-#include "VulkanTextureView.h"
+#include "VulkanTexture.h"
 #include "../RHIRenderPass.h"
 #include "../../Core/Hash/Hash.h"
 
