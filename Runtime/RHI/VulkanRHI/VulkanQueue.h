@@ -54,6 +54,7 @@ namespace DollsEngine
         uint64_t m_nextTimelineSemaphoreValue = 1;
         uint64_t m_completedTimelineSemaphoreValue = 0;
 
+        std::deque<VulkanSubmission> m_pendingSubmissions;
         // 等待完成
         std::deque<VulkanSubmission> m_pendingCompletions;
     };
