@@ -11,6 +11,8 @@
 namespace DollsEngine
 {
     class VulkanDevice;
+    struct VulkanTextureViewDescription;
+    class VulkanTextureView;
 
     class VulkanTexture : public RHITexture {
     public:
