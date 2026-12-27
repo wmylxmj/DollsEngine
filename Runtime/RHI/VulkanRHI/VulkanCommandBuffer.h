@@ -24,8 +24,8 @@ namespace  DollsEngine
         VulkanDevice& m_device;
         VulkanCommandPool& m_commandPool;
 
-        VkCommandBuffer m_commandBuffer;
-        VkCommandBufferLevel m_commandBufferLevel;
+        VkCommandBuffer m_commandBuffer = VK_NULL_HANDLE;
+        VkCommandBufferLevel m_commandBufferLevel = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
 
 
     };
