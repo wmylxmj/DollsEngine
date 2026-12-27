@@ -117,5 +117,4 @@ namespace DollsEngine
         VkImage m_image = VK_NULL_HANDLE;
         VkImageView m_imageView = VK_NULL_HANDLE;
     };
-
 }
