@@ -64,7 +64,7 @@ namespace DollsEngine
         m_readyToRenderSemaphores.clear();
         for (uint32_t i = 0; i < imageCount; ++i) {
             std::shared_ptr<VulkanSemaphore> pSemaphore = std::make_shared<VulkanSemaphore>(m_device);
-            if (!pSemaphore->Create()) {
+            if (!pSemaphore->Create(VulkanSemaphoreFlags::SignaledOutsideSubmission)) {
                 return false;
             }
             m_readyToRenderSemaphores.push_back(std::move(pSemaphore));
