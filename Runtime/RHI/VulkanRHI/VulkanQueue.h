@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <deque>
 
@@ -58,6 +59,9 @@ namespace DollsEngine
         // 不支持时间线信号量时由围栏模拟
         uint64_t m_nextTimelineSemaphoreValue = 1;
         uint64_t m_completedTimelineSemaphoreValue = 0;
+
+        // 保护两条队列与两个时间线值；叶子锁，内部可调用 FenceManager / CommandPool（各自有锁）
+        std::mutex m_mutex;
 
         std::deque<VulkanSubmission> m_pendingSubmissions;
         std::deque<VulkanSubmission> m_pendingCompletions;
