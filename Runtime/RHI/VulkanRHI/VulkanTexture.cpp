@@ -65,17 +65,7 @@ namespace DollsEngine
 
         return m_textureViewCaches.emplace(description, std::move(view)).first->second.get();
     }
-}
-//
-// Created by 13973 on 26-11-21.
-//
 
-#include "VulkanTextureView.h"
-
-#include "VulkanDevice.h"
-
-namespace DollsEngine
-{
     VulkanTextureView::VulkanTextureView(VulkanDevice &device) :
         m_device(device)
     {
