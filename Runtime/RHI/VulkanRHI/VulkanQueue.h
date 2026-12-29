@@ -20,12 +20,12 @@ namespace DollsEngine
     struct VulkanSubmission {
         VulkanQueue& queue;
 
-        // 必须在设备级已信号注册表中命中（外部信号的除外）才会被提交
+        // 必须在设备级已提交信号注册表中命中（外部信号的除外）才会被提交
         std::vector<std::shared_ptr<VulkanSemaphore>> waitSemaphores;
         // 与 waitSemaphores 一一对应
         std::vector<VkPipelineStageFlags> waitStages;
         std::vector<VulkanCommandBuffer*> commandBuffers;
-        // 提交成功后登记进设备级已信号注册表
+        // 提交成功后登记进设备级已提交信号注册表
         std::vector<std::shared_ptr<VulkanSemaphore>> signalSemaphores;
 
         // 本提交信号的提交时间线值（围栏模拟）：提交时分配；空提交取上一个值，跟随之前的工作完成
@@ -36,14 +36,17 @@ namespace DollsEngine
         explicit VulkanSubmission(VulkanQueue& queue) : queue(queue) {}
     };
 
-    // 二值信号量的"已信号"登记项：该信号由哪条队列的哪个提交时间线值信号
+    // 二值信号量的"已提交信号"登记项：该信号由哪条队列的哪个提交发出，
+    // GPU 上何时真正信号由该队列的提交时间线决定（completed 值追上提交值时）
     struct VulkanBinarySemaphoreSignalInfo {
         uint64_t submissionTimelineValue = 0;
         VulkanQueue* queue = nullptr;
     };
 
-    // 已信号但尚未被消费的二值信号量，由 VulkanDevice 持有并在各队列间共享
-    using VulkanSignaledBinarySemaphoreMap = std::unordered_map<VkSemaphore, VulkanBinarySemaphoreSignalInfo>;
+    // 信号操作已提交（vkQueueSubmit 已成功返回）但尚未被等待方消费的二值信号量，
+    // 由 VulkanDevice 持有并在各队列间共享。
+    // 注意：登记只表示信号已提交到 GPU，不代表信号量此刻已处于信号状态
+    using VulkanSubmittedBinarySemaphoreMap = std::unordered_map<VkSemaphore, VulkanBinarySemaphoreSignalInfo>;
 
     class VulkanQueue {
     public:
@@ -64,7 +67,7 @@ namespace DollsEngine
         void EnqueueSubmission(VulkanSubmission&& submission);
 
         // 提交队首起所有等待条件已满足的提交，遇到第一个未满足的即停止；返回提交的提交数量
-        uint32_t SubmitPendingSubmissions(VulkanSignaledBinarySemaphoreMap& signaledSemaphores);
+        uint32_t SubmitPendingSubmissions(VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores);
 
         // 处理已完成的提交：队首围栏已信号即回收并推进 completed 值；返回完成的提交数量。
         // timeout == 0 只轮询；> 0 时最多阻塞等待队首围栏 timeout 纳秒（只阻塞一次）
@@ -74,8 +77,8 @@ namespace DollsEngine
         VulkanFence* PeekPendingCompletionFence();
 
     private:
-        bool CanSubmit(const VulkanSubmission& submission, const VulkanSignaledBinarySemaphoreMap& signaledSemaphores) const;
-        void SubmitSubmission(VulkanSubmission& submission, VulkanSignaledBinarySemaphoreMap& signaledSemaphores);
+        bool CanSubmit(const VulkanSubmission& submission, const VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores) const;
+        void SubmitSubmission(VulkanSubmission& submission, VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores);
         void CompleteSubmission(VulkanSubmission& submission);
 
         VulkanDevice& m_device;

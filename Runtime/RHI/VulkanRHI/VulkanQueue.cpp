@@ -26,7 +26,7 @@ namespace DollsEngine
         m_pendingSubmissions.push_back(std::move(submission));
     }
 
-    bool VulkanQueue::CanSubmit(const VulkanSubmission& submission, const VulkanSignaledBinarySemaphoreMap& signaledSemaphores) const
+    bool VulkanQueue::CanSubmit(const VulkanSubmission& submission, const VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores) const
     {
         assert(submission.waitSemaphores.size() == submission.waitStages.size());
 
@@ -34,14 +34,14 @@ namespace DollsEngine
             if (pWaitSemaphore->IsSignaledOutsideSubmission()) {
                 continue;
             }
-            if (!signaledSemaphores.contains(pWaitSemaphore->GetHandle())) {
+            if (!submittedSignalSemaphores.contains(pWaitSemaphore->GetHandle())) {
                 return false;
             }
         }
         return true;
     }
 
-    uint32_t VulkanQueue::SubmitPendingSubmissions(VulkanSignaledBinarySemaphoreMap& signaledSemaphores)
+    uint32_t VulkanQueue::SubmitPendingSubmissions(VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores)
     {
         std::lock_guard<std::mutex> lockGuard(m_mutex);
 
@@ -50,18 +50,18 @@ namespace DollsEngine
             VulkanSubmission& submission = m_pendingSubmissions.front();
 
             // 队首未满足即停止：后面的提交即使条件满足也必须等它
-            if (!CanSubmit(submission, signaledSemaphores)) {
+            if (!CanSubmit(submission, submittedSignalSemaphores)) {
                 break;
             }
 
             // 等待的信号量已被本提交消费，从注册表移除
             for (const std::shared_ptr<VulkanSemaphore>& pWaitSemaphore : submission.waitSemaphores) {
                 if (!pWaitSemaphore->IsSignaledOutsideSubmission()) {
-                    signaledSemaphores.erase(pWaitSemaphore->GetHandle());
+                    submittedSignalSemaphores.erase(pWaitSemaphore->GetHandle());
                 }
             }
 
-            SubmitSubmission(submission, signaledSemaphores);
+            SubmitSubmission(submission, submittedSignalSemaphores);
 
             m_pendingCompletions.push_back(std::move(submission));
             m_pendingSubmissions.pop_front();
@@ -71,7 +71,7 @@ namespace DollsEngine
         return numSubmitted;
     }
 
-    void VulkanQueue::SubmitSubmission(VulkanSubmission& submission, VulkanSignaledBinarySemaphoreMap& signaledSemaphores)
+    void VulkanQueue::SubmitSubmission(VulkanSubmission& submission, VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores)
     {
         // 空提交：没有任何 GPU 工作，不占围栏，值取上一个，跟随之前的工作完成
         if (submission.waitSemaphores.empty() &&
@@ -127,7 +127,7 @@ namespace DollsEngine
 
         // 登记本次信号：等待这些信号量的其他队列的提交，从现在起可以提交
         for (const std::shared_ptr<VulkanSemaphore>& pSignalSemaphore : submission.signalSemaphores) {
-            signaledSemaphores[pSignalSemaphore->GetHandle()] = { submission.pendingSubmissionTimelineValue, this };
+            submittedSignalSemaphores[pSignalSemaphore->GetHandle()] = { submission.pendingSubmissionTimelineValue, this };
         }
 
         ++m_nextSubmissionTimelineValue;
