@@ -28,17 +28,17 @@ namespace DollsEngine
         // 提交成功后登记进设备级已信号注册表
         std::vector<std::shared_ptr<VulkanSemaphore>> signalSemaphores;
 
-        // 本提交信号的逻辑时间线值（围栏模拟）：提交时分配；空提交取上一个值，跟随之前的工作完成
-        uint64_t pendingTimelineSemaphoreValue = 0;
+        // 本提交信号的提交时间线值（围栏模拟）：提交时分配；空提交取上一个值，跟随之前的工作完成
+        uint64_t pendingSubmissionTimelineValue = 0;
         // 本提交的围栏：提交时取得，完成后归还；空提交为 nullptr
         VulkanFence* pendingFence = nullptr;
 
         explicit VulkanSubmission(VulkanQueue& queue) : queue(queue) {}
     };
 
-    // 二值信号量的"已信号"登记项：该信号由哪条队列的哪个逻辑时间线值信号
+    // 二值信号量的"已信号"登记项：该信号由哪条队列的哪个提交时间线值信号
     struct VulkanBinarySemaphoreSignalInfo {
-        uint64_t timelineValue = 0;
+        uint64_t submissionTimelineValue = 0;
         VulkanQueue* queue = nullptr;
     };
 
@@ -57,9 +57,9 @@ namespace DollsEngine
         // 未 Initialize 时为 false（例如设备没有独立的 compute 队列族）
         bool IsValid() const { return m_queue != VK_NULL_HANDLE; }
 
-        // 已提交到 GPU 的最后一个逻辑时间线值（不一定已完成）
-        uint64_t GetLastSubmittedTimelineSemaphoreValue() const { return m_nextTimelineSemaphoreValue - 1; }
-        uint64_t GetCompletedTimelineSemaphoreValue() const { return m_completedTimelineSemaphoreValue; }
+        // 已提交到 GPU 的最后一个提交时间线值（不一定已完成）
+        uint64_t GetLastSubmittedSubmissionTimelineValue() const { return m_nextSubmissionTimelineValue - 1; }
+        uint64_t GetCompletedSubmissionTimelineValue() const { return m_completedSubmissionTimelineValue; }
 
         void EnqueueSubmission(VulkanSubmission&& submission);
 
@@ -85,10 +85,10 @@ namespace DollsEngine
         uint32_t m_queueIndex = 0;
 
         // 不支持时间线信号量时由围栏模拟
-        uint64_t m_nextTimelineSemaphoreValue = 1;
-        uint64_t m_completedTimelineSemaphoreValue = 0;
+        uint64_t m_nextSubmissionTimelineValue = 1;
+        uint64_t m_completedSubmissionTimelineValue = 0;
 
-        // 保护两条队列与两个时间线值；叶子锁，内部可调用 FenceManager / CommandPool（各自有锁）
+        // 保护两条队列与两个提交时间线值；叶子锁，内部可调用 FenceManager / CommandPool（各自有锁）
         std::mutex m_mutex;
 
         std::deque<VulkanSubmission> m_pendingSubmissions;
