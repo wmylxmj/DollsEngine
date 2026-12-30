@@ -24,6 +24,9 @@ namespace DollsEngine
     // Signal() 只是一次原子写，可在队列锁内原地调用。
     class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
     public:
+        // 特殊成员函数全部隐式生成（std::atomic 成员使拷贝 / 移动隐式 deleted；
+        // 显式声明 = delete 会抑制隐式默认构造，导致 make_shared 不可用）
+
         bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
 
     private:
