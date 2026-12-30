@@ -31,13 +31,8 @@ namespace DollsEngine
     // 因此可以在队列锁内原地调用。需要"完成后自动执行"时再引入回调（届时必须移到锁外）。
     class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
     public:
-        VulkanSubmissionCompletionPoint() = default;
-        ~VulkanSubmissionCompletionPoint() = default;
-
-        VulkanSubmissionCompletionPoint(const VulkanSubmissionCompletionPoint&) = delete;
-        VulkanSubmissionCompletionPoint& operator=(const VulkanSubmissionCompletionPoint&) = delete;
-        VulkanSubmissionCompletionPoint(VulkanSubmissionCompletionPoint&&) = delete;
-        VulkanSubmissionCompletionPoint& operator=(VulkanSubmissionCompletionPoint&&) = delete;
+        // 默认构造与析构由编译器隐式生成；成员含 std::atomic，
+        // 拷贝 / 移动构造与赋值隐式为 deleted（无需显式声明，显式声明反而会抑制默认构造）
 
         // 对应提交在 GPU 上执行完（由 VulkanQueue::CompleteSubmission 置位，只置一次）
         bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
