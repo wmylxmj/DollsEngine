@@ -25,6 +25,8 @@ namespace DollsEngine
     class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
     public:
         bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
+        // 是否已挂接到某个提交：一次性，TryAttach 成功后为 true
+        bool IsAttached() const { return m_isAttached.load(std::memory_order_acquire); }
 
     private:
         friend class VulkanQueue;
