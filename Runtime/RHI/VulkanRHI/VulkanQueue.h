@@ -4,7 +4,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -21,14 +20,15 @@ namespace DollsEngine
 
     // 提交完成点：某条队列时间线上"某个提交已完成"这一个点的 CPU 侧凭证。
     // 本身不持有任何 Vulkan 对象（没有 fence / semaphore / event），
-    // 由 VulkanQueue::CompleteSubmission 收集、VulkanSubmissionScheduler 在锁外 signal。
+    // 由 VulkanQueue::CompleteSubmission 在队列锁内置位。
     //
     // 一次性：只代表一个时间线点，signal 之后不再复用。
     //
     // 【必须使用引用计数】：只能用 std::make_shared 创建、由 std::shared_ptr 持有，
     // 不要用栈对象或裸指针 —— 提交（VulkanSubmission）、队列、调度器、调用方都会各持一份引用。
     //
-    // TODO: 目前只是空壳；所属队列与提交时间线值等成员与接口待后续补充。
+    // 当前只有原子完成标志：Signal() 只是一次原子写，不执行任何外部代码，
+    // 因此可以在队列锁内原地调用。需要"完成后自动执行"时再引入回调（届时必须移到锁外）。
     class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
     public:
         VulkanSubmissionCompletionPoint() = default;
@@ -39,16 +39,25 @@ namespace DollsEngine
         VulkanSubmissionCompletionPoint(VulkanSubmissionCompletionPoint&&) = delete;
         VulkanSubmissionCompletionPoint& operator=(VulkanSubmissionCompletionPoint&&) = delete;
 
+        // 对应提交在 GPU 上执行完（由 VulkanQueue::CompleteSubmission 置位，只置一次）
+        bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
+
     private:
-        // 是否已完成：对应提交在 GPU 上执行完，由调度器在队列锁外置位，只置一次
+        friend class VulkanQueue;
+
+        // 挂接到某个提交：保证一次性，返回 false 表示已被挂接过
+        bool TryAttach();
+        // 置位完成：只生效一次；不执行任何外部代码，队列锁内可调用
+        void Signal() { m_isComplete.store(true, std::memory_order_release); }
+
+        // 是否已完成：对应提交在 GPU 上执行完，只置一次
         std::atomic<bool> m_isComplete{ false };
         // 是否已挂接到某个提交：保证一次性，防止同一个完成点被挂到两个提交上
         std::atomic<bool> m_isAttached{ false };
 
-        // 保护 m_completionCallbacks 以及完成标志的置位；回调取出后在锁外派发
-        std::mutex m_mutex;
-        // 完成后派发的回调：注册时若已完成则立即执行；置位完成时整体取出并在锁外派发
-        std::vector<std::function<void()>> m_completionCallbacks;
+        // 挂接时记录（调试 / 校验用）
+        VulkanQueue* m_queue = nullptr;
+        uint64_t m_submissionTimelineValue = 0;
     };
 
     struct VulkanSubmission {

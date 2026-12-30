@@ -10,6 +10,12 @@
 
 namespace DollsEngine
 {
+    bool VulkanSubmissionCompletionPoint::TryAttach()
+    {
+        bool expected = false;
+        return m_isAttached.compare_exchange_strong(expected, true, std::memory_order_acq_rel);
+    }
+
     void VulkanQueue::Initialize(uint32_t queueFamilyIndex, uint32_t queueIndex)
     {
         m_queueFamilyIndex = queueFamilyIndex;
