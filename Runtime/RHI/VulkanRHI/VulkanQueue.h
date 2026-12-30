@@ -2,6 +2,7 @@
 
 #include "VulkanAPI.h"
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -26,7 +27,7 @@ namespace DollsEngine
     // 【必须使用引用计数】：只能用 std::make_shared 创建、由 std::shared_ptr 持有，
     // 不要用栈对象或裸指针 —— 提交（VulkanSubmission）、队列、调度器、调用方都会各持一份引用。
     //
-    // TODO: 目前只是空壳；完成标志、回调列表、所属队列与提交时间线值等成员与接口待后续补充。
+    // TODO: 目前只是空壳；回调列表、所属队列与提交时间线值等成员与接口待后续补充。
     class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
     public:
         VulkanSubmissionCompletionPoint() = default;
@@ -36,6 +37,12 @@ namespace DollsEngine
         VulkanSubmissionCompletionPoint& operator=(const VulkanSubmissionCompletionPoint&) = delete;
         VulkanSubmissionCompletionPoint(VulkanSubmissionCompletionPoint&&) = delete;
         VulkanSubmissionCompletionPoint& operator=(VulkanSubmissionCompletionPoint&&) = delete;
+
+    private:
+        // 是否已完成：对应提交在 GPU 上执行完，由调度器在队列锁外置位，只置一次
+        std::atomic<bool> m_isComplete{ false };
+        // 是否已挂接到某个提交：保证一次性，防止同一个完成点被挂到两个提交上
+        std::atomic<bool> m_isAttached{ false };
     };
 
     struct VulkanSubmission {
