@@ -17,6 +17,27 @@ namespace DollsEngine
     class VulkanCommandBuffer;
     class VulkanQueue;
 
+    // 提交完成点：某条队列时间线上"某个提交已完成"这一个点的 CPU 侧凭证。
+    // 本身不持有任何 Vulkan 对象（没有 fence / semaphore / event），
+    // 由 VulkanQueue::CompleteSubmission 收集、VulkanSubmissionScheduler 在锁外 signal。
+    //
+    // 一次性：只代表一个时间线点，signal 之后不再复用。
+    //
+    // 【必须使用引用计数】：只能用 std::make_shared 创建、由 std::shared_ptr 持有，
+    // 不要用栈对象或裸指针 —— 提交（VulkanSubmission）、队列、调度器、调用方都会各持一份引用。
+    //
+    // TODO: 目前只是空壳；完成标志、回调列表、所属队列与提交时间线值等成员与接口待后续补充。
+    class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
+    public:
+        VulkanSubmissionCompletionPoint() = default;
+        ~VulkanSubmissionCompletionPoint() = default;
+
+        VulkanSubmissionCompletionPoint(const VulkanSubmissionCompletionPoint&) = delete;
+        VulkanSubmissionCompletionPoint& operator=(const VulkanSubmissionCompletionPoint&) = delete;
+        VulkanSubmissionCompletionPoint(VulkanSubmissionCompletionPoint&&) = delete;
+        VulkanSubmissionCompletionPoint& operator=(VulkanSubmissionCompletionPoint&&) = delete;
+    };
+
     struct VulkanSubmission {
         VulkanQueue& queue;
 
