@@ -125,4 +125,22 @@ namespace DollsEngine
         std::deque<VulkanSubmission> m_pendingSubmissions;
         std::deque<VulkanSubmission> m_pendingCompletions;
     };
+
+    // 提交调度器：设备级的跨队列协调者，负责驱动提交与完成回收。
+    //  - 持有设备级"已提交信号"注册表（VulkanSubmittedBinarySemaphoreMap），由各队列共享；
+    //  - 提交泵：遍历各队列，提交所有等待条件已满足的提交；
+    //  - 完成泵：遍历各队列，回收已完成的提交，并在队列锁外 signal 其上的提交完成点；
+    //  - 等待：协作式地驱动提交与完成两条队列，直到指定完成点完成或设备空闲。
+    //
+    // TODO: 目前只是空壳；队列列表、已提交信号注册表、提交与完成两把互斥量等成员与接口待后续补充。
+    class VulkanSubmissionScheduler {
+    public:
+        VulkanSubmissionScheduler() = default;
+        ~VulkanSubmissionScheduler() = default;
+
+        VulkanSubmissionScheduler(const VulkanSubmissionScheduler&) = delete;
+        VulkanSubmissionScheduler& operator=(const VulkanSubmissionScheduler&) = delete;
+        VulkanSubmissionScheduler(VulkanSubmissionScheduler&&) = delete;
+        VulkanSubmissionScheduler& operator=(VulkanSubmissionScheduler&&) = delete;
+    };
 }
