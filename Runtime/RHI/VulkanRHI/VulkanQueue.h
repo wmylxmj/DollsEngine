@@ -18,39 +18,28 @@ namespace DollsEngine
     class VulkanCommandBuffer;
     class VulkanQueue;
 
-    // 提交完成点：某条队列时间线上"某个提交已完成"这一个点的 CPU 侧凭证。
-    // 本身不持有任何 Vulkan 对象（没有 fence / semaphore / event），
-    // 由 VulkanQueue::CompleteSubmission 在队列锁内置位。
-    //
-    // 一次性：只代表一个时间线点，signal 之后不再复用。
-    //
-    // 【必须使用引用计数】：只能用 std::make_shared 创建、由 std::shared_ptr 持有，
-    // 不要用栈对象或裸指针 —— 提交（VulkanSubmission）、队列、调度器、调用方都会各持一份引用。
-    //
-    // 当前只有原子完成标志：Signal() 只是一次原子写，不执行任何外部代码，
-    // 因此可以在队列锁内原地调用。需要"完成后自动执行"时再引入回调（届时必须移到锁外）。
+    // 提交完成点：某条队列时间线上"某个提交已完成"的 CPU 侧凭证，不持有任何 Vulkan 对象。
+    // 一次性：signal 之后不再复用。
+    // 【必须】只能用 std::make_shared 创建、由 std::shared_ptr 持有，不要用栈对象或裸指针。
+    // Signal() 只是一次原子写，可在队列锁内原地调用。
     class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
     public:
-        // 默认构造与析构由编译器隐式生成；成员含 std::atomic，
-        // 拷贝 / 移动构造与赋值隐式为 deleted（无需显式声明，显式声明反而会抑制默认构造）
+        // 特殊成员函数全部隐式生成（std::atomic 成员使拷贝 / 移动隐式 deleted；
+        // 显式声明 = delete 会抑制隐式默认构造，导致 make_shared 不可用）
 
-        // 对应提交在 GPU 上执行完（由 VulkanQueue::CompleteSubmission 置位，只置一次）
         bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
 
     private:
         friend class VulkanQueue;
 
-        // 挂接到某个提交：保证一次性，返回 false 表示已被挂接过
+        // 一次性：重复挂接返回 false
         bool TryAttach();
-        // 置位完成：只生效一次；不执行任何外部代码，队列锁内可调用
         void Signal() { m_isComplete.store(true, std::memory_order_release); }
 
-        // 是否已完成：对应提交在 GPU 上执行完，只置一次
         std::atomic<bool> m_isComplete{ false };
-        // 是否已挂接到某个提交：保证一次性，防止同一个完成点被挂到两个提交上
         std::atomic<bool> m_isAttached{ false };
 
-        // 挂接时记录（调试 / 校验用）
+        // 调试 / 校验用
         VulkanQueue* m_queue = nullptr;
         uint64_t m_submissionTimelineValue = 0;
     };
