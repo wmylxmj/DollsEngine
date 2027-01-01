@@ -10,7 +10,7 @@ namespace DollsEngine
 
     enum class VulkanSemaphoreFlags : uint8_t {
         None = 0,
-        // 信号不由任何 VulkanSubmission 产生（如交换链 acquire 的信号量）
+        // 信号不由任何提交载荷产生（如交换链 acquire 的信号量）
         SignaledOutsideSubmission = 1 << 0,
     };
 

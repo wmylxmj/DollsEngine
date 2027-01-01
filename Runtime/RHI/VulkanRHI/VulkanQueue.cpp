@@ -10,7 +10,7 @@
 
 namespace DollsEngine
 {
-    bool VulkanSubmissionCompletionPoint::TryAttach()
+    bool VulkanPayloadCompletionNotifier::TryAttach()
     {
         bool expected = false;
         return m_isAttached.compare_exchange_strong(expected, true, std::memory_order_acq_rel);
@@ -24,19 +24,19 @@ namespace DollsEngine
         vkGetDeviceQueue(m_device.GetHandle(), m_queueFamilyIndex, m_queueIndex, &m_queue);
     }
 
-    void VulkanQueue::EnqueueSubmission(VulkanSubmission&& submission)
+    void VulkanQueue::EnqueuePayload(VulkanSubmissionPayload&& payload)
     {
-        assert(&submission.queue == this);
+        assert(&payload.queue == this);
 
         std::lock_guard<std::mutex> lockGuard(m_mutex);
-        m_pendingSubmissions.push_back(std::move(submission));
+        m_pendingSubmissions.push_back(std::move(payload));
     }
 
-    bool VulkanQueue::CanSubmit(const VulkanSubmission& submission, const VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores) const
+    bool VulkanQueue::CanSubmit(const VulkanSubmissionPayload& payload, const VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores) const
     {
-        assert(submission.waitSemaphores.size() == submission.waitStages.size());
+        assert(payload.waitSemaphores.size() == payload.waitStages.size());
 
-        for (const std::shared_ptr<VulkanSemaphore>& pWaitSemaphore : submission.waitSemaphores) {
+        for (const std::shared_ptr<VulkanSemaphore>& pWaitSemaphore : payload.waitSemaphores) {
             if (pWaitSemaphore->IsSignaledOutsideSubmission()) {
                 continue;
             }
@@ -47,29 +47,29 @@ namespace DollsEngine
         return true;
     }
 
-    uint32_t VulkanQueue::SubmitPendingSubmissions(VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores)
+    uint32_t VulkanQueue::SubmitQueuedPayloads(VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores)
     {
         std::lock_guard<std::mutex> lockGuard(m_mutex);
 
         uint32_t numSubmitted = 0;
         while (!m_pendingSubmissions.empty()) {
-            VulkanSubmission& submission = m_pendingSubmissions.front();
+            VulkanSubmissionPayload& payload = m_pendingSubmissions.front();
 
-            // 队首未满足即停止：后面的提交即使条件满足也必须等它
-            if (!CanSubmit(submission, submittedSignalSemaphores)) {
+            // 队首未满足即停止：后面的载荷即使条件满足也必须等它
+            if (!CanSubmit(payload, submittedSignalSemaphores)) {
                 break;
             }
 
-            // 等待的信号量已被本提交消费，从注册表移除
-            for (const std::shared_ptr<VulkanSemaphore>& pWaitSemaphore : submission.waitSemaphores) {
+            // 等待的信号量已被本载荷消费，从注册表移除
+            for (const std::shared_ptr<VulkanSemaphore>& pWaitSemaphore : payload.waitSemaphores) {
                 if (!pWaitSemaphore->IsSignaledOutsideSubmission()) {
                     submittedSignalSemaphores.erase(pWaitSemaphore->GetHandle());
                 }
             }
 
-            SubmitSubmission(submission, submittedSignalSemaphores);
+            SubmitPayload(payload, submittedSignalSemaphores);
 
-            m_pendingCompletions.push_back(std::move(submission));
+            m_pendingCompletions.push_back(std::move(payload));
             m_pendingSubmissions.pop_front();
             ++numSubmitted;
         }
@@ -77,33 +77,33 @@ namespace DollsEngine
         return numSubmitted;
     }
 
-    void VulkanQueue::SubmitSubmission(VulkanSubmission& submission, VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores)
+    void VulkanQueue::SubmitPayload(VulkanSubmissionPayload& payload, VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores)
     {
-        // 空提交：没有任何 GPU 工作，不占围栏，值取上一个，跟随之前的工作完成
-        if (submission.waitSemaphores.empty() &&
-            submission.commandBuffers.empty() &&
-            submission.signalSemaphores.empty()) {
-            submission.pendingTimelineValue = m_nextTimelineValue - 1;
-            submission.pendingFence = nullptr;
+        // 空载荷：没有任何 GPU 工作，不占围栏，值取上一个，跟随之前的工作完成
+        if (payload.waitSemaphores.empty() &&
+            payload.commandBuffers.empty() &&
+            payload.signalSemaphores.empty()) {
+            payload.pendingTimelineValue = m_nextTimelineValue - 1;
+            payload.pendingFence = nullptr;
             return;
         }
 
         std::vector<VkSemaphore> waitSemaphoreHandles;
-        waitSemaphoreHandles.reserve(submission.waitSemaphores.size());
-        for (const std::shared_ptr<VulkanSemaphore>& pWaitSemaphore : submission.waitSemaphores) {
+        waitSemaphoreHandles.reserve(payload.waitSemaphores.size());
+        for (const std::shared_ptr<VulkanSemaphore>& pWaitSemaphore : payload.waitSemaphores) {
             waitSemaphoreHandles.push_back(pWaitSemaphore->GetHandle());
         }
 
         std::vector<VkCommandBuffer> commandBufferHandles;
-        commandBufferHandles.reserve(submission.commandBuffers.size());
-        for (VulkanCommandBuffer* pCommandBuffer : submission.commandBuffers) {
+        commandBufferHandles.reserve(payload.commandBuffers.size());
+        for (VulkanCommandBuffer* pCommandBuffer : payload.commandBuffers) {
             assert(pCommandBuffer->GetCommandPool().GetQueueFamilyIndex() == m_queueFamilyIndex);
             commandBufferHandles.push_back(pCommandBuffer->GetHandle());
         }
 
         std::vector<VkSemaphore> signalSemaphoreHandles;
-        signalSemaphoreHandles.reserve(submission.signalSemaphores.size());
-        for (const std::shared_ptr<VulkanSemaphore>& pSignalSemaphore : submission.signalSemaphores) {
+        signalSemaphoreHandles.reserve(payload.signalSemaphores.size());
+        for (const std::shared_ptr<VulkanSemaphore>& pSignalSemaphore : payload.signalSemaphores) {
             signalSemaphoreHandles.push_back(pSignalSemaphore->GetHandle());
         }
 
@@ -111,29 +111,29 @@ namespace DollsEngine
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
         submitInfo.waitSemaphoreCount = static_cast<uint32_t>(waitSemaphoreHandles.size());
         submitInfo.pWaitSemaphores = waitSemaphoreHandles.data();
-        submitInfo.pWaitDstStageMask = submission.waitStages.data();
+        submitInfo.pWaitDstStageMask = payload.waitStages.data();
         submitInfo.commandBufferCount = static_cast<uint32_t>(commandBufferHandles.size());
         submitInfo.pCommandBuffers = commandBufferHandles.data();
         submitInfo.signalSemaphoreCount = static_cast<uint32_t>(signalSemaphoreHandles.size());
         submitInfo.pSignalSemaphores = signalSemaphoreHandles.data();
 
-        // 围栏模拟时间线信号量：一次 vkQueueSubmit 只能带一个围栏，所以每个提交单独提交
-        submission.pendingTimelineValue = m_nextTimelineValue;
-        submission.pendingFence = m_device.GetFenceManager().AcquireFence();
-        assert(submission.pendingFence != nullptr);
+        // 围栏模拟时间线信号量：一次 vkQueueSubmit 只能带一个围栏，所以每个载荷单独提交
+        payload.pendingTimelineValue = m_nextTimelineValue;
+        payload.pendingFence = m_device.GetFenceManager().AcquireFence();
+        assert(payload.pendingFence != nullptr);
 
-        if (vkQueueSubmit(m_queue, 1, &submitInfo, submission.pendingFence->GetHandle()) != VK_SUCCESS) {
+        if (vkQueueSubmit(m_queue, 1, &submitInfo, payload.pendingFence->GetHandle()) != VK_SUCCESS) {
             // 提交失败：不登记 signal（否则等待方永远等不到、队首永久阻塞），归还围栏，
             // 降级为跟随之前的工作完成
-            m_device.GetFenceManager().ReleaseFence(submission.pendingFence);
-            submission.pendingTimelineValue = m_nextTimelineValue - 1;
+            m_device.GetFenceManager().ReleaseFence(payload.pendingFence);
+            payload.pendingTimelineValue = m_nextTimelineValue - 1;
             assert(false && "vkQueueSubmit failed");
             return;
         }
 
-        // 登记本次信号：等待这些信号量的其他队列的提交，从现在起可以提交
-        for (const std::shared_ptr<VulkanSemaphore>& pSignalSemaphore : submission.signalSemaphores) {
-            submittedSignalSemaphores[pSignalSemaphore->GetHandle()] = { submission.pendingTimelineValue, this };
+        // 登记本次信号：等待这些信号量的其他队列的载荷，从现在起可以提交
+        for (const std::shared_ptr<VulkanSemaphore>& pSignalSemaphore : payload.signalSemaphores) {
+            submittedSignalSemaphores[pSignalSemaphore->GetHandle()] = { payload.pendingTimelineValue, this };
         }
 
         ++m_nextTimelineValue;
@@ -151,26 +151,26 @@ namespace DollsEngine
                 break;
             }
 
-            VulkanSubmission& submission = m_pendingCompletions.front();
+            VulkanSubmissionPayload& payload = m_pendingCompletions.front();
 
-            if (submission.pendingFence == nullptr) {
-                // 空提交 / 提交失败的提交没有围栏：能成为队首说明之前的工作都已完成
-                assert(submission.pendingTimelineValue <= m_completedTimelineValue);
+            if (payload.pendingFence == nullptr) {
+                // 空载荷 / 提交失败的载荷没有围栏：能成为队首说明之前的工作都已完成
+                assert(payload.pendingTimelineValue <= m_completedTimelineValue);
                 bCompleted = true;
             }
             else {
                 // 只轮询，不阻塞：阻塞等待由调度器用 PeekPendingCompletionFence + WaitForAnyFence 完成
-                bCompleted = m_device.GetFenceManager().IsFenceSignaled(submission.pendingFence);
+                bCompleted = m_device.GetFenceManager().IsFenceSignaled(payload.pendingFence);
 
                 if (bCompleted) {
-                    // 同一队列的提交按序完成，completed 值只会向前推进
-                    assert(m_completedTimelineValue < submission.pendingTimelineValue);
-                    m_completedTimelineValue = submission.pendingTimelineValue;
+                    // 同一队列的载荷按序完成，completed 值只会向前推进
+                    assert(m_completedTimelineValue < payload.pendingTimelineValue);
+                    m_completedTimelineValue = payload.pendingTimelineValue;
                 }
             }
 
             if (bCompleted) {
-                CompleteSubmission(submission);
+                CompletePayload(payload);
                 m_pendingCompletions.pop_front();
                 ++numCompleted;
             }
@@ -189,23 +189,23 @@ namespace DollsEngine
         return m_pendingCompletions.front().pendingFence;
     }
 
-    void VulkanQueue::CompleteSubmission(VulkanSubmission& submission)
+    void VulkanQueue::CompletePayload(VulkanSubmissionPayload& payload)
     {
         // 命令缓冲已在 GPU 上执行完：Reset 后归还其所属命令池
-        for (VulkanCommandBuffer* pCommandBuffer : submission.commandBuffers) {
+        for (VulkanCommandBuffer* pCommandBuffer : payload.commandBuffers) {
             pCommandBuffer->Reset();
             pCommandBuffer->GetCommandPool().ReleaseCommandBuffer(pCommandBuffer);
         }
-        submission.commandBuffers.clear();
+        payload.commandBuffers.clear();
 
         // 围栏归还 FenceManager（内部 Reset 并回收，调用后指针置空）
-        if (submission.pendingFence != nullptr) {
-            m_device.GetFenceManager().ReleaseFence(submission.pendingFence);
+        if (payload.pendingFence != nullptr) {
+            m_device.GetFenceManager().ReleaseFence(payload.pendingFence);
         }
 
         // 释放对信号量的引用（句柄销毁留给之后的延迟删除队列）
-        submission.waitSemaphores.clear();
-        submission.waitStages.clear();
-        submission.signalSemaphores.clear();
+        payload.waitSemaphores.clear();
+        payload.waitStages.clear();
+        payload.signalSemaphores.clear();
     }
 }

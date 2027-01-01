@@ -25,14 +25,14 @@ namespace DollsEngine
         Compute,
     };
 
-    // 提交完成点：某条队列时间线上"某个提交已完成"的 CPU 侧凭证，不持有任何 Vulkan 对象。
+    // 载荷完成通知器：某条队列时间线上"某个载荷已完成"的 CPU 侧凭证，不持有任何 Vulkan 对象。
     // 一次性：signal 之后不再复用。
     // 【必须】只能用 std::make_shared 创建、由 std::shared_ptr 持有，不要用栈对象或裸指针。
     // Signal() 只是一次原子写，可在队列锁内原地调用。
-    class VulkanSubmissionCompletionPoint : public std::enable_shared_from_this<VulkanSubmissionCompletionPoint> {
+    class VulkanPayloadCompletionNotifier : public std::enable_shared_from_this<VulkanPayloadCompletionNotifier> {
     public:
         bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
-        // 是否已挂接到某个提交：一次性，TryAttach 成功后为 true
+        // 是否已挂接到某个载荷：一次性，TryAttach 成功后为 true
         bool IsAttached() const { return m_isAttached.load(std::memory_order_acquire); }
 
     private:
@@ -50,7 +50,7 @@ namespace DollsEngine
         uint64_t m_timelineValue = 0;
     };
 
-    struct VulkanSubmission {
+    struct VulkanSubmissionPayload {
         VulkanQueue& queue;
 
         // 必须在设备级已提交信号注册表中命中（外部信号的除外）才会被提交
@@ -61,15 +61,15 @@ namespace DollsEngine
         // 提交成功后登记进设备级已提交信号注册表
         std::vector<std::shared_ptr<VulkanSemaphore>> signalSemaphores;
 
-        // 本提交信号的时间线值（围栏模拟）：提交时分配；空提交取上一个值，跟随之前的工作完成
+        // 本载荷信号的时间线值（围栏模拟）：提交时分配；空载荷取上一个值，跟随之前的工作完成
         uint64_t pendingTimelineValue = 0;
-        // 本提交的围栏：提交时取得，完成后归还；空提交为 nullptr
+        // 本载荷的围栏：提交时取得，完成后归还；空载荷为 nullptr
         VulkanFence* pendingFence = nullptr;
 
-        explicit VulkanSubmission(VulkanQueue& queue) : queue(queue) {}
+        explicit VulkanSubmissionPayload(VulkanQueue& queue) : queue(queue) {}
     };
 
-    // 二值信号量的"已提交信号"登记项：该信号由哪条队列的哪个提交发出，
+    // 二值信号量的"已提交信号"登记项：该信号由哪条队列的哪个载荷发出，
     // GPU 上何时真正信号由该队列的时间线决定（completed 值追上提交值时）
     struct VulkanBinarySemaphoreSignalInfo {
         uint64_t timelineValue = 0;
@@ -102,22 +102,22 @@ namespace DollsEngine
         uint64_t GetLastSubmittedTimelineValue() const { return m_nextTimelineValue - 1; }
         uint64_t GetCompletedTimelineValue() const { return m_completedTimelineValue; }
 
-        void EnqueueSubmission(VulkanSubmission&& submission);
+        void EnqueuePayload(VulkanSubmissionPayload&& payload);
 
-        // 提交队首起所有等待条件已满足的提交，遇到第一个未满足的即停止；返回提交的提交数量
-        uint32_t SubmitPendingSubmissions(VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores);
+        // 提交队首起所有等待条件已满足的载荷，遇到第一个未满足的即停止；返回提交的载荷数量
+        uint32_t SubmitQueuedPayloads(VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores);
 
-        // 处理已完成的提交：队首围栏已信号即回收并推进 completed 值；返回完成的提交数量。
+        // 处理已完成的载荷：队首围栏已信号即回收并推进 completed 值；返回完成的载荷数量。
         // 只轮询，不阻塞：阻塞等待由调度器用 PeekPendingCompletionFence + WaitForAnyFence 完成
         uint32_t ProcessCompletedSubmissions();
 
-        // 队首待完成提交的围栏（没有待完成提交、或队首是空提交时为 nullptr）
+        // 队首待完成载荷的围栏（没有待完成载荷、或队首是空载荷时为 nullptr）
         VulkanFence* PeekPendingCompletionFence();
 
     private:
-        bool CanSubmit(const VulkanSubmission& submission, const VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores) const;
-        void SubmitSubmission(VulkanSubmission& submission, VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores);
-        void CompleteSubmission(VulkanSubmission& submission);
+        bool CanSubmit(const VulkanSubmissionPayload& payload, const VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores) const;
+        void SubmitPayload(VulkanSubmissionPayload& payload, VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores);
+        void CompletePayload(VulkanSubmissionPayload& payload);
 
         VulkanDevice& m_device;
 
@@ -135,14 +135,14 @@ namespace DollsEngine
         // 保护两条队列与两个时间线值；叶子锁，内部可调用 FenceManager / CommandPool（各自有锁）
         std::mutex m_mutex;
 
-        std::deque<VulkanSubmission> m_pendingSubmissions;
-        std::deque<VulkanSubmission> m_pendingCompletions;
+        std::deque<VulkanSubmissionPayload> m_pendingSubmissions;
+        std::deque<VulkanSubmissionPayload> m_pendingCompletions;
     };
 
     // 提交调度器：设备级的跨队列协调者，负责驱动提交与完成回收。
     //  - 持有设备级"已提交信号"注册表（VulkanSubmittedBinarySemaphoreMap），由各队列共享；
-    //  - 提交泵：遍历各队列，提交所有等待条件已满足的提交；
-    //  - 完成泵：遍历各队列，回收已完成的提交，并在队列锁外 signal 其上的提交完成点；
+    //  - 提交泵：遍历各队列，提交所有等待条件已满足的载荷；
+    //  - 完成泵：遍历各队列，回收已完成的载荷，并在队列锁外 signal 其上的载荷完成通知器；
     //  - 等待：协作式地驱动提交与完成两条队列，直到指定完成点完成或设备空闲。
     //
     // TODO: 目前只是空壳；队列列表、已提交信号注册表、提交与完成两把互斥量等成员与接口待后续补充。
