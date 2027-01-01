@@ -83,16 +83,13 @@ namespace DollsEngine
 
     class VulkanQueue {
     public:
-        // 队列类型在构造时确定、生命周期内不变：未 Initialize 的队列（如设备没有独立 compute 队列族）
-        // 也能通过 GetQueueType() 报告正确的类型
-        VulkanQueue(VulkanDevice& device, VulkanCommandQueueType type) : m_device(device), m_queueType(type) {}
+        VulkanQueue(VulkanDevice& device) : m_device(device) {}
 
         void Initialize(uint32_t queueFamilyIndex, uint32_t queueIndex);
 
         VkQueue GetHandle() const { return m_queue; }
         uint32_t GetQueueFamilyIndex() const { return m_queueFamilyIndex; }
         uint32_t GetQueueIndex() const { return m_queueIndex; }
-        VulkanCommandQueueType GetQueueType() const { return m_queueType; }
         // 未 Initialize 时为 false（例如设备没有独立的 compute 队列族）
         bool IsValid() const { return m_queue != VK_NULL_HANDLE; }
 
@@ -122,8 +119,6 @@ namespace DollsEngine
         VkQueue m_queue = VK_NULL_HANDLE;
         uint32_t m_queueFamilyIndex = 0;
         uint32_t m_queueIndex = 0;
-        // 构造时确定，无默认值：每条队列都必须显式声明自己的类型
-        VulkanCommandQueueType m_queueType;
 
         // 不支持时间线信号量时由围栏模拟
         uint64_t m_nextSubmissionTimelineValue = 1;
