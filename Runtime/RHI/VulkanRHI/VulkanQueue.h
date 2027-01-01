@@ -18,6 +18,13 @@ namespace DollsEngine
     class VulkanCommandBuffer;
     class VulkanQueue;
 
+    // 命令队列类型：标识一条队列的用途，设备据此选择队列族。
+    // 目前只有 Graphics / Compute；后续可能增加 Transfer，不设呈现队列。
+    enum class VulkanCommandQueueType : uint8_t {
+        Graphics,
+        Compute,
+    };
+
     // 提交完成点：某条队列时间线上"某个提交已完成"的 CPU 侧凭证，不持有任何 Vulkan 对象。
     // 一次性：signal 之后不再复用。
     // 【必须】只能用 std::make_shared 创建、由 std::shared_ptr 持有，不要用栈对象或裸指针。
