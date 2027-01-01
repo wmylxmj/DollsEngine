@@ -139,12 +139,11 @@ namespace DollsEngine
         ++m_nextTimelineValue;
     }
 
-    uint32_t VulkanQueue::ProcessCompletedSubmissions(uint64_t timeout)
+    uint32_t VulkanQueue::ProcessCompletedSubmissions()
     {
         std::lock_guard<std::mutex> lockGuard(m_mutex);
 
         uint32_t numCompleted = 0;
-        uint64_t waitTimeout = timeout;
         bool bCompleted = false;
         do {
             bCompleted = false;
@@ -160,11 +159,8 @@ namespace DollsEngine
                 bCompleted = true;
             }
             else {
-                bCompleted = (waitTimeout == 0) ?
-                    m_device.GetFenceManager().IsFenceSignaled(submission.pendingFence) :
-                    m_device.GetFenceManager().WaitForFence(submission.pendingFence, waitTimeout);
-                // 只在队首阻塞一次，后续提交只轮询
-                waitTimeout = 0;
+                // 只轮询，不阻塞：阻塞等待由调度器用 PeekPendingCompletionFence + WaitForAnyFence 完成
+                bCompleted = m_device.GetFenceManager().IsFenceSignaled(submission.pendingFence);
 
                 if (bCompleted) {
                     // 同一队列的提交按序完成，completed 值只会向前推进

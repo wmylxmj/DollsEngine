@@ -106,8 +106,8 @@ namespace DollsEngine
         uint32_t SubmitPendingSubmissions(VulkanSubmittedBinarySemaphoreMap& submittedSignalSemaphores);
 
         // 处理已完成的提交：队首围栏已信号即回收并推进 completed 值；返回完成的提交数量。
-        // timeout == 0 只轮询；> 0 时最多阻塞等待队首围栏 timeout 纳秒（只阻塞一次）
-        uint32_t ProcessCompletedSubmissions(uint64_t timeout = 0);
+        // 只轮询，不阻塞：阻塞等待由调度器用 PeekPendingCompletionFence + WaitForAnyFence 完成
+        uint32_t ProcessCompletedSubmissions();
 
         // 队首待完成提交的围栏（没有待完成提交、或队首是空提交时为 nullptr）
         VulkanFence* PeekPendingCompletionFence();
