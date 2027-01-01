@@ -90,9 +90,11 @@ namespace DollsEngine
         void Initialize(uint32_t queueFamilyIndex, uint32_t queueIndex);
 
         VulkanCommandQueueType GetQueueType() const { return m_queueType; }
+
         VkQueue GetHandle() const { return m_queue; }
         uint32_t GetQueueFamilyIndex() const { return m_queueFamilyIndex; }
         uint32_t GetQueueIndex() const { return m_queueIndex; }
+
         // 未 Initialize 时为 false（例如设备没有独立的 compute 队列族）
         bool IsValid() const { return m_queue != VK_NULL_HANDLE; }
 
