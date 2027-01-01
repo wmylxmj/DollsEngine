@@ -17,6 +17,7 @@ namespace DollsEngine
     class VulkanSemaphore;
     class VulkanCommandBuffer;
     class VulkanQueue;
+    class VulkanCompletionPoint;
 
     // 命令队列类型：标识一条队列的用途，设备据此选择队列族。
     // 目前只有 Graphics / Compute；后续可能增加 Transfer，不设呈现队列。
@@ -25,29 +26,70 @@ namespace DollsEngine
         Compute,
     };
 
-    // 载荷完成通知器：某条队列时间线上"某个载荷已完成"的 CPU 侧凭证，不持有任何 Vulkan 对象。
-    // 一次性：signal 之后不再复用。
-    // 【必须】只能用 std::make_shared 创建、由 std::shared_ptr 持有，不要用栈对象或裸指针。
-    // Signal() 只是一次原子写，可在队列锁内原地调用。
-    class VulkanPayloadCompletionNotifier : public std::enable_shared_from_this<VulkanPayloadCompletionNotifier> {
+    // 载荷完成通知器：挂在单条载荷上（单队列）。
+    // 队列时间线越过本载荷的时间线值（该载荷的 GPU 工作执行完毕）时，
+    // 由调度器在队列锁外触发一次，对所有已注册完成点各减一。
+    // 不提供等待；外部只持有 VulkanCompletionPoint。
+    // 【必须】由 std::shared_ptr 持有（推荐 std::make_shared），不要用栈对象或裸指针。
+    class VulkanPayloadCompletionNotifier {
     public:
         bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
         // 是否已挂接到某个载荷：一次性，TryAttach 成功后为 true
         bool IsAttached() const { return m_isAttached.load(std::memory_order_acquire); }
 
     private:
-        friend class VulkanQueue;
+        friend class VulkanQueue;                  // TryAttach
+        friend class VulkanCompletionPoint;        // RegisterCompletionPoint
+        friend class VulkanSubmissionScheduler;    // Complete
 
         // 一次性：重复挂接返回 false
         bool TryAttach();
-        void Signal() { m_isComplete.store(true, std::memory_order_release); }
+
+        // 注册完成点；返回 true 表示本载荷已完成、调用方需立即减一。
+        // 保存强引用：通知器触发前完成点不会被销毁
+        bool RegisterCompletionPoint(const std::shared_ptr<VulkanCompletionPoint>& pPoint);
+
+        // 载荷执行完成：幂等；对所有已注册完成点各减一（锁外）
+        void Complete();
+
+        // RegisterCompletionPoint 与 Complete 的一次性交接
+        std::mutex m_mutex;
+        std::vector<std::shared_ptr<VulkanCompletionPoint>> m_registeredCompletionPoints;
 
         std::atomic<bool> m_isComplete{ false };
         std::atomic<bool> m_isAttached{ false };
 
-        // 调试 / 校验用
+        // 调试 / 校验用（目前无人填充）
         VulkanQueue* m_queue = nullptr;
         uint64_t m_timelineValue = 0;
+    };
+
+    // 完成点：多队列 CPU/GPU 同步凭证，不持有任何 Vulkan 对象。
+    // 一次性绑定若干载荷完成通知器（数量通常 = 有效队列数），全部完成后置位。
+    // 公开面只有 IsComplete()：跨接口传值、检测完成；阻塞等待必须交回调度器。
+    // 不持有调度器 / 设备引用，不提供 Wait，不带回调。
+    //
+    // 【必须】由 std::shared_ptr 持有（std::make_shared），不要用栈对象或裸指针：
+    // BindNotifiers 内部用 shared_from_this() 把自身交给通知器保存，
+    // 因此 BindNotifiers 必须在对象已由 shared_ptr 持有之后调用，且只能调用一次。
+    class VulkanCompletionPoint : public std::enable_shared_from_this<VulkanCompletionPoint> {
+    public:
+        VulkanCompletionPoint() = default;
+
+        // 一次性绑定全部通知器：已完成的通知器当场减一；空集合调用即完成
+        void BindNotifiers(std::vector<std::shared_ptr<VulkanPayloadCompletionNotifier>> notifiers);
+
+        bool IsComplete() const { return m_isComplete.load(std::memory_order_acquire); }
+
+    private:
+        friend class VulkanPayloadCompletionNotifier;   // Decrement
+
+        // 通知器完成：归零即置完成。每次 RegisterCompletionPoint 恰好贡献一次
+        void Decrement();
+
+        std::atomic<bool> m_isComplete{ false };
+        std::atomic<uint32_t> m_pendingNotifierCount{ 0 };   // 尚未完成的通知器数量
+        bool m_notifiersBound = false;                       // 仅 BindNotifiers 访问：一次性约束
     };
 
     struct VulkanSubmissionPayload {

@@ -16,6 +16,73 @@ namespace DollsEngine
         return m_isAttached.compare_exchange_strong(expected, true, std::memory_order_acq_rel);
     }
 
+    bool VulkanPayloadCompletionNotifier::RegisterCompletionPoint(const std::shared_ptr<VulkanCompletionPoint>& pPoint)
+    {
+        bool bAlreadyComplete = false;
+        {
+            std::lock_guard<std::mutex> lockGuard(m_mutex);
+            if (m_isComplete.load(std::memory_order_acquire)) {
+                bAlreadyComplete = true;            // 已完成：不入列表，调用方立即减一
+            }
+            else {
+                m_registeredCompletionPoints.push_back(pPoint);
+            }
+        }
+        return bAlreadyComplete;
+    }
+
+    void VulkanPayloadCompletionNotifier::Complete()
+    {
+        std::vector<std::shared_ptr<VulkanCompletionPoint>> completionPoints;
+        {
+            std::lock_guard<std::mutex> lockGuard(m_mutex);
+            if (m_isComplete.exchange(true, std::memory_order_acq_rel)) {
+                return;                             // 幂等
+            }
+            completionPoints.swap(m_registeredCompletionPoints);   // 置标志与取列表必须同锁
+        }
+
+        // 锁外减一：Decrement 只做原子操作，不占用本通知器的锁
+        for (const std::shared_ptr<VulkanCompletionPoint>& pPoint : completionPoints) {
+            pPoint->Decrement();
+        }
+    }
+
+    void VulkanCompletionPoint::BindNotifiers(std::vector<std::shared_ptr<VulkanPayloadCompletionNotifier>> notifiers)
+    {
+        // 只能绑定一次：重复绑定会让计数与注册次数对不上
+        assert(!m_notifiersBound && "完成点只能绑定一次");
+        m_notifiersBound = true;
+
+        // 计数先定为 N，再逐个注册：注册时已完成的当场减一；
+        // 每次 RegisterCompletionPoint 恰好贡献一次减一，总数恒为 N，不会提前归零
+        m_pendingNotifierCount.store(static_cast<uint32_t>(notifiers.size()), std::memory_order_release);
+
+        // 通知器保存本对象的强引用：必须已经由 shared_ptr 持有
+        const std::shared_ptr<VulkanCompletionPoint> pSelf = shared_from_this();
+
+        for (const std::shared_ptr<VulkanPayloadCompletionNotifier>& pNotifier : notifiers) {
+            assert(pNotifier);
+            if (pNotifier->RegisterCompletionPoint(pSelf)) {
+                Decrement();
+            }
+        }
+
+        // 空集合：没有通知器会触发，绑定即完成
+        if (m_pendingNotifierCount.load(std::memory_order_acquire) == 0) {
+            m_isComplete.store(true, std::memory_order_release);
+        }
+    }
+
+    void VulkanCompletionPoint::Decrement()
+    {
+        const uint32_t previous = m_pendingNotifierCount.fetch_sub(1, std::memory_order_acq_rel);
+        assert(previous > 0);
+        if (previous == 1) {
+            m_isComplete.store(true, std::memory_order_release);
+        }
+    }
+
     void VulkanQueue::Initialize(uint32_t queueFamilyIndex, uint32_t queueIndex)
     {
         m_queueFamilyIndex = queueFamilyIndex;
