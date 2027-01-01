@@ -103,6 +103,9 @@ namespace DollsEngine
         // 提交成功后登记进设备级已提交信号注册表
         std::vector<std::shared_ptr<VulkanSemaphore>> signalSemaphores;
 
+        // 载荷执行完成时由调度器在队列锁外触发的通知器；不需要通知时为空
+        std::shared_ptr<VulkanPayloadCompletionNotifier> completionNotifier;
+
         // 本载荷信号的时间线值（围栏模拟）：提交时分配；空载荷取上一个值，跟随之前的工作完成
         uint64_t pendingTimelineValue = 0;
         // 本载荷的围栏：提交时取得，完成后归还；空载荷为 nullptr

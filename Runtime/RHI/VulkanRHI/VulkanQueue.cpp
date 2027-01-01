@@ -95,6 +95,11 @@ namespace DollsEngine
     {
         assert(&payload.queue == this);
 
+        // 一次性挂接：失败说明同一个通知器被两条载荷共用
+        if (payload.completionNotifier) {
+            assert(payload.completionNotifier->TryAttach() && "通知器只能挂接到一条载荷");
+        }
+
         std::lock_guard<std::mutex> lockGuard(m_mutex);
         m_pendingSubmissions.push_back(std::move(payload));
     }
