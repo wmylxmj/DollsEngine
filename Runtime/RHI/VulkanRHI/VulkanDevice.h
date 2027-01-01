@@ -25,6 +25,12 @@ namespace DollsEngine
 
 		VulkanPhysicalDevice GetPhysicalDevice() const { return m_physicalDevice; }
 
+		// 按类型取命令队列对象；设备没有这种类型的命令队列时返回 nullptr（不检查 IsValid）
+		VulkanQueue* GetCommandQueue(VulkanCommandQueueType type);
+
+		// 所有已 Initialize（IsValid）的命令队列，供提交调度器遍历
+		std::vector<std::pair<VulkanCommandQueueType, VulkanQueue*>> GetValidCommandQueues();
+
 		VulkanCommandPoolManager& GetCommandPoolManager() { return m_commandPoolManager; }
 
 		VulkanFenceManager& GetFenceManager() { return m_fenceManager; }

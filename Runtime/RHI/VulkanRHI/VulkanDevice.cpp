@@ -94,6 +94,34 @@ namespace DollsEngine
         return true;
     }
 
+    VulkanQueue* VulkanDevice::GetCommandQueue(VulkanCommandQueueType type)
+    {
+        switch (type) {
+        case VulkanCommandQueueType::Graphics:
+            return &m_graphicsQueue;
+        case VulkanCommandQueueType::Compute:
+            return &m_computeQueue;
+        default:
+            // 设备没有这种类型的命令队列
+            return nullptr;
+        }
+    }
+
+    std::vector<std::pair<VulkanCommandQueueType, VulkanQueue*>> VulkanDevice::GetValidCommandQueues()
+    {
+        std::vector<std::pair<VulkanCommandQueueType, VulkanQueue*>> validCommandQueues;
+
+        // 类型直接取自队列自身，保证与队列对象一致
+        if (m_graphicsQueue.IsValid()) {
+            validCommandQueues.emplace_back(m_graphicsQueue.GetQueueType(), &m_graphicsQueue);
+        }
+        if (m_computeQueue.IsValid()) {
+            validCommandQueues.emplace_back(m_computeQueue.GetQueueType(), &m_computeQueue);
+        }
+
+        return validCommandQueues;
+    }
+
     void VulkanDevice::FlagExtensionsSupported(const char *layerName) {
         uint32_t extensionCount;
         vkEnumerateDeviceExtensionProperties(m_physicalDevice.GetHandle(), layerName, &extensionCount, nullptr);
