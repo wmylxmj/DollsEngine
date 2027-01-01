@@ -6,8 +6,8 @@
 namespace DollsEngine
 {
     VulkanDevice::VulkanDevice() :
-        m_graphicsQueue(*this),
-        m_computeQueue(*this),
+        m_graphicsQueue(*this, VulkanCommandQueueType::Graphics),
+        m_computeQueue(*this, VulkanCommandQueueType::Compute),
         m_commandPoolManager(*this),
         m_fenceManager(*this),
         m_renderPassCache(*this),
