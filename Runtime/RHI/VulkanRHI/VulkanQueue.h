@@ -47,7 +47,7 @@ namespace DollsEngine
 
         // 调试 / 校验用
         VulkanQueue* m_queue = nullptr;
-        uint64_t m_submissionTimelineValue = 0;
+        uint64_t m_timelineValue = 0;
     };
 
     struct VulkanSubmission {
@@ -61,8 +61,8 @@ namespace DollsEngine
         // 提交成功后登记进设备级已提交信号注册表
         std::vector<std::shared_ptr<VulkanSemaphore>> signalSemaphores;
 
-        // 本提交信号的提交时间线值（围栏模拟）：提交时分配；空提交取上一个值，跟随之前的工作完成
-        uint64_t pendingSubmissionTimelineValue = 0;
+        // 本提交信号的时间线值（围栏模拟）：提交时分配；空提交取上一个值，跟随之前的工作完成
+        uint64_t pendingTimelineValue = 0;
         // 本提交的围栏：提交时取得，完成后归还；空提交为 nullptr
         VulkanFence* pendingFence = nullptr;
 
@@ -70,9 +70,9 @@ namespace DollsEngine
     };
 
     // 二值信号量的"已提交信号"登记项：该信号由哪条队列的哪个提交发出，
-    // GPU 上何时真正信号由该队列的提交时间线决定（completed 值追上提交值时）
+    // GPU 上何时真正信号由该队列的时间线决定（completed 值追上提交值时）
     struct VulkanBinarySemaphoreSignalInfo {
-        uint64_t submissionTimelineValue = 0;
+        uint64_t timelineValue = 0;
         VulkanQueue* queue = nullptr;
     };
 
@@ -96,9 +96,9 @@ namespace DollsEngine
         // 未 Initialize 时为 false（例如设备没有独立的 compute 队列族）
         bool IsValid() const { return m_queue != VK_NULL_HANDLE; }
 
-        // 已提交到 GPU 的最后一个提交时间线值（不一定已完成）
-        uint64_t GetLastSubmittedSubmissionTimelineValue() const { return m_nextSubmissionTimelineValue - 1; }
-        uint64_t GetCompletedSubmissionTimelineValue() const { return m_completedSubmissionTimelineValue; }
+        // 已提交到 GPU 的最后一个时间线值（不一定已完成）
+        uint64_t GetLastSubmittedTimelineValue() const { return m_nextTimelineValue - 1; }
+        uint64_t GetCompletedTimelineValue() const { return m_completedTimelineValue; }
 
         void EnqueueSubmission(VulkanSubmission&& submission);
 
@@ -126,10 +126,10 @@ namespace DollsEngine
         VulkanCommandQueueType m_queueType;
 
         // 不支持时间线信号量时由围栏模拟
-        uint64_t m_nextSubmissionTimelineValue = 1;
-        uint64_t m_completedSubmissionTimelineValue = 0;
+        uint64_t m_nextTimelineValue = 1;
+        uint64_t m_completedTimelineValue = 0;
 
-        // 保护两条队列与两个提交时间线值；叶子锁，内部可调用 FenceManager / CommandPool（各自有锁）
+        // 保护两条队列与两个时间线值；叶子锁，内部可调用 FenceManager / CommandPool（各自有锁）
         std::mutex m_mutex;
 
         std::deque<VulkanSubmission> m_pendingSubmissions;

@@ -83,7 +83,7 @@ namespace DollsEngine
         if (submission.waitSemaphores.empty() &&
             submission.commandBuffers.empty() &&
             submission.signalSemaphores.empty()) {
-            submission.pendingSubmissionTimelineValue = m_nextSubmissionTimelineValue - 1;
+            submission.pendingTimelineValue = m_nextTimelineValue - 1;
             submission.pendingFence = nullptr;
             return;
         }
@@ -118,7 +118,7 @@ namespace DollsEngine
         submitInfo.pSignalSemaphores = signalSemaphoreHandles.data();
 
         // 围栏模拟时间线信号量：一次 vkQueueSubmit 只能带一个围栏，所以每个提交单独提交
-        submission.pendingSubmissionTimelineValue = m_nextSubmissionTimelineValue;
+        submission.pendingTimelineValue = m_nextTimelineValue;
         submission.pendingFence = m_device.GetFenceManager().AcquireFence();
         assert(submission.pendingFence != nullptr);
 
@@ -126,17 +126,17 @@ namespace DollsEngine
             // 提交失败：不登记 signal（否则等待方永远等不到、队首永久阻塞），归还围栏，
             // 降级为跟随之前的工作完成
             m_device.GetFenceManager().ReleaseFence(submission.pendingFence);
-            submission.pendingSubmissionTimelineValue = m_nextSubmissionTimelineValue - 1;
+            submission.pendingTimelineValue = m_nextTimelineValue - 1;
             assert(false && "vkQueueSubmit failed");
             return;
         }
 
         // 登记本次信号：等待这些信号量的其他队列的提交，从现在起可以提交
         for (const std::shared_ptr<VulkanSemaphore>& pSignalSemaphore : submission.signalSemaphores) {
-            submittedSignalSemaphores[pSignalSemaphore->GetHandle()] = { submission.pendingSubmissionTimelineValue, this };
+            submittedSignalSemaphores[pSignalSemaphore->GetHandle()] = { submission.pendingTimelineValue, this };
         }
 
-        ++m_nextSubmissionTimelineValue;
+        ++m_nextTimelineValue;
     }
 
     uint32_t VulkanQueue::ProcessCompletedSubmissions(uint64_t timeout)
@@ -156,7 +156,7 @@ namespace DollsEngine
 
             if (submission.pendingFence == nullptr) {
                 // 空提交 / 提交失败的提交没有围栏：能成为队首说明之前的工作都已完成
-                assert(submission.pendingSubmissionTimelineValue <= m_completedSubmissionTimelineValue);
+                assert(submission.pendingTimelineValue <= m_completedTimelineValue);
                 bCompleted = true;
             }
             else {
@@ -168,8 +168,8 @@ namespace DollsEngine
 
                 if (bCompleted) {
                     // 同一队列的提交按序完成，completed 值只会向前推进
-                    assert(m_completedSubmissionTimelineValue < submission.pendingSubmissionTimelineValue);
-                    m_completedSubmissionTimelineValue = submission.pendingSubmissionTimelineValue;
+                    assert(m_completedTimelineValue < submission.pendingTimelineValue);
+                    m_completedTimelineValue = submission.pendingTimelineValue;
                 }
             }
 
