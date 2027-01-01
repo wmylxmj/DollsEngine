@@ -109,7 +109,7 @@ namespace DollsEngine
 
         // 处理已完成的载荷：队首围栏已信号即回收并推进 completed 值；返回完成的载荷数量。
         // 只轮询，不阻塞：阻塞等待由调度器用 PeekPendingCompletionFence + WaitForAnyFence 完成
-        uint32_t ProcessCompletedSubmissions();
+        uint32_t ProcessCompletedPayloads();
 
         // 队首待完成载荷的围栏（没有待完成载荷、或队首是空载荷时为 nullptr）
         VulkanFence* PeekPendingCompletionFence();

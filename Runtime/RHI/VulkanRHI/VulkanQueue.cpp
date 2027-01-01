@@ -139,7 +139,7 @@ namespace DollsEngine
         ++m_nextTimelineValue;
     }
 
-    uint32_t VulkanQueue::ProcessCompletedSubmissions()
+    uint32_t VulkanQueue::ProcessCompletedPayloads()
     {
         std::lock_guard<std::mutex> lockGuard(m_mutex);
 
